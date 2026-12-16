@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171717"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg"><title>Acik Iz Char Kuetiau</title>
+<style>
+:root{--red:#c62828;--yellow:#ffd43b;--dark:#171717}*{box-sizing:border-box}
+body{margin:0;background:#f5f5f5;color:#222;font:16px Arial,sans-serif}
+header{background:var(--dark);color:white;padding:22px 16px;text-align:center;border-bottom:5px solid var(--yellow)}
+header h1{margin:0;color:var(--yellow);font-size:25px}header p{margin:7px 0 0;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px}.notice{background:#fff4c2;padding:11px;border-radius:10px;font-size:13px;margin-bottom:14px}
+h2{font-size:19px;margin:22px 0 10px;border-left:5px solid var(--red);padding-left:9px}
+.item{background:white;padding:13px;border-radius:12px;margin:9px 0;box-shadow:0 1px 4px #0001}
+.itemtop{display:flex;justify-content:space-between;gap:10px}.item h3{margin:0 0 6px;font-size:16px}.price{font-weight:bold;color:var(--red);white-space:nowrap}
+.desc{font-size:13px;color:#666;margin:0 0 10px;line-height:1.4}
+select{padding:9px;border:1px solid #ccc;border-radius:8px;width:100%;margin:5px 0}
+label{font-size:13px}.opts{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0}.opts label{background:#f2f2f2;padding:7px 9px;border-radius:8px}
+button{border:0;border-radius:9px;padding:10px 14px;background:var(--red);color:white;font-weight:bold}
+.add{margin-top:8px}.cart{background:#171717;color:white;padding:15px;border-radius:12px;margin:22px 0}
+.cart h2{color:var(--yellow);border-color:var(--yellow);margin-top:0}.cartrow{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #444;font-size:14px}
+.cart button{background:var(--yellow);color:#171717;margin-top:12px;width:100%}
+.small{font-size:12px;color:#bbb}.qty{display:flex;align-items:center;gap:8px}.qty button{padding:4px 9px}
+footer{text-align:center;color:#777;font-size:12px;padding:20px}
+</style></head>
+<body>
+<header><h1>ACIK IZ CHAR KUETIAU</h1><p>Dari kuali turun ke hati</p></header>
+<main>
+<div class="notice">Pilih menu dan masukkan ke troli. Semak pesanan sebelum hantar melalui WhatsApp. Ini prototaip awal; pesanan belum disimpan ke dashboard.</div>
+<div id="menu"></div>
+<section class="cart"><h2>Troli Pesanan</h2><div id="cartItems">Troli masih kosong.</div><div id="total" style="margin-top:10px;font-weight:bold">Jumlah: RM0.00</div><button onclick="checkout()">Hantar pesanan melalui WhatsApp</button><p class="small">Nombor WhatsApp boleh ditetapkan kemudian dalam fail app.js.</p></section>
+</main><footer>Acik Iz Char Kuetiau · PWA prototaip</footer>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,68 @@
+const menuData = [
+["Char Kuetiau Banjir",[
+["Char Kosong-Kosong",6.5,"Char Kuetiau Tanpa Seafood.",null,["Extra Kuetiau","Telur Mata","Telur Dadar","Cili Jeruk"]],
+["Char Budget",7.5,"Char Kuetiau Udang Atau Kerang","Udang atau Kerang",["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar","Cili Jeruk"]],
+["Char Banjir",9,"Char Kuetiau Udang Campur Kerang.",null,["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar","Cili Jeruk"]],
+["Char Banjir Kilat",10,"Char Kuetiau Udang Campur Kerang Dan Telur Mata.",null,["Extra Kuetiau","Extra Udang","Extra Kerang","Cili Jeruk"]],
+["Char Budget Cunn",13.5,"Char Kuetiau Budget udang dan kerang bersama udang spicy.",null,["Cili Jeruk"]],
+["Char Gempa",17,"Char Banjir Kilat + Udang Spicy.",null,["Cili Jeruk"]]
+]],
+["Char Kuetiau Goreng",[
+["Char Kemarau",11,"Kuetiau Goreng Udang Kerang & Telur Dadar Udang Jeruk.",null,["Extra Kuetiau","Extra Udang","Extra Kerang","Cili Jeruk"]],
+["Char Konflik",10.5,"Kuetiau Goreng Udang Kerang Balut Telur Pattaya.",null,["Extra Kuetiau","Extra Udang","Extra Kerang","Cili Jeruk"]],
+["Char KeBenaran",10.5,"Kuetiau Goreng Sotong Telur Pattaya.",null,["Extra Kuetiau","Cili Jeruk"]]
+]],
+["Menu Santai",[
+["Tora-Tora Single Set",10,"Burger single daging atau ayam, cheese, nenas grill, 60g nachos dan cheese sos.","Ayam atau Daging"],
+["Tora-Tora Double Set",15,"Burger double daging atau ayam, double cheese, nenas grill, 100g nachos dan 2 sos.","Ayam atau Daging"],
+["Manpuku Set",8,"Roti John Daging Black Pepper atau Ayam Cayenne, 50g nachos dan cheese sos.","Daging Black Pepper atau Ayam Cayenne"],
+["Pipi Zola Chicken Roll (Mesra Kanak2)",6,"4 keping roti Gardenia gulung berinti mushroom chicken mayo bersama cheese sos."],
+["Papa Zola Spicy Sardine Roll",7,"5 keping roti Gardenia roll berinti sardine spicy dihidang bersama cheese sos."],
+["Nachos",5.5,"100g nachos bersama Pitmaster sos dan cheese sos."]
+]],
+["Add Onn",[
+["Udang Spicy",8.5],["Telur Mata",1.8],["Telur Dadar",2.2],["Udang Extra",6],["Kerang Extra",2.5],["Kuetiau Extra",1]
+]],
+["Special Edition Menu",[
+["Kiwami Saigo",22,"Kiwami Banjir: Char Kuetiau Banjir udang, kerang dan sotong bersama 2 telur mata serta udang & sotong spicy. Kiwami Goreng: Kuetiau goreng udang, kerang dan sotong balut Pattaya bersama udang dan sotong spicy.","Kiwami Banjir atau Kiwami Goreng",["Extra Kuetiau","Cili Jeruk"]]
+]]
+];
+let cart=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function renderMenu(){
+ const root=document.getElementById('menu');root.innerHTML='';
+ menuData.forEach(([cat,items])=>{
+  const sec=document.createElement('section');sec.innerHTML=`<h2>${cat}</h2>`;
+  items.forEach((it,i)=>{
+   const [name,price,desc,choice,addons]=it;
+   let html=`<div class="item"><div class="itemtop"><h3>${name}</h3><span class="price">RM${price.toFixed(2)}</span></div>${desc?`<p class="desc">${desc}</p>`:''}`;
+   if(choice)html+=`<label>Pilihan wajib</label><select id="choice-${menuData.indexOf(menuData.find(x=>x[0]===cat))}-${i}"><option value="">Pilih satu</option>${choice.split(" atau ").map(x=>`<option>${x}</option>`).join('')}</select>`;
+   if(addons?.length)html+=`<label>Pilihan tambahan</label><div class="opts">${addons.map(a=>`<label><input type="checkbox" value="${a}" data-add="${cat}-${i}"> ${a}${a==="Cili Jeruk"?" (harga akan disahkan)":""}</label>`).join('')}</div>`;
+   html+=`<button class="add" onclick="addItem(${menuData.indexOf(menuData.find(x=>x[0]===cat))},${i})">Tambah ke troli</button></div>`;
+   sec.insertAdjacentHTML('beforeend',html);
+  });root.appendChild(sec);
+ });
+}
+function addItem(c,i){
+ const [cat,items]=menuData[c],it=items[i],name=it[0],price=it[1],choice=it[3],addons=it[4]||[];
+ const select=document.getElementById(`choice-${c}-${i}`);if(choice&&!select.value){alert("Sila pilih "+choice+".");return;}
+ const selected=[...document.querySelectorAll(`[data-add="${cat}-${i}"]:checked`)].map(x=>x.value);
+ const key=name+"|"+(select?.value||"")+"|"+selected.join(",");
+ cart.push({name,price,choice:select?.value||"",addons:selected,key});renderCart();
+}
+function renderCart(){
+ const box=document.getElementById('cartItems');if(!cart.length){box.textContent="Troli masih kosong.";document.getElementById('total').textContent="Jumlah: RM0.00";return;}
+ box.innerHTML=cart.map((x,i)=>`<div class="cartrow"><span>${i+1}. ${esc(x.name)} ${x.choice?'- '+esc(x.choice):''}<br><small>${esc(x.addons.join(', '))}</small></span><span>RM${x.price.toFixed(2)} <button onclick="removeItem(${i})">×</button></span></div>`).join('');
+ document.getElementById('total').textContent="Jumlah: RM"+cart.reduce((s,x)=>s+x.price,0).toFixed(2);
+}
+function removeItem(i){cart.splice(i,1);renderCart();}
+function checkout(){
+ if(!cart.length){alert("Troli masih kosong.");return;}
+ const lines=cart.map((x,i)=>`${i+1}. ${x.name}${x.choice?" ("+x.choice+")":""}${x.addons.length?" + "+x.addons.join(", "):""} - RM${x.price.toFixed(2)}`).join("\n");
+ const total=cart.reduce((s,x)=>s+x.price,0).toFixed(2);
+ const msg=`Assalamualaikum Acik Iz, saya nak buat pesanan:\n${lines}\nJumlah menu: RM${total}\n\nMohon sahkan pesanan dan harga tambahan Cili Jeruk jika dipilih.`;
+ const phone="";if(!phone){alert("Prototaip siap. Nombor WhatsApp kedai perlu dimasukkan dahulu sebelum fungsi hantar diaktifkan.\n\n"+msg);return;}
+ location.href=`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+}
+renderMenu();renderCart();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
