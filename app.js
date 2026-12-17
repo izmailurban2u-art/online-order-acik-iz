@@ -98,7 +98,7 @@ function renderCart(){
   return;
  }
  const itemTotal=x=>x.price+x.addons.reduce((s,a)=>s+(addonPrices[a]||0),0);
- box.innerHTML=cart.map((x,i)=>`<div class="cartrow"><span>${i+1}. ${esc(x.name)} × ${x.qty||1} ${x.choice?'- '+esc(x.choice):''}<br><small>${esc(x.addons.join(', '))}</small></span><span>RM${itemTotal(x).toFixed(2)} <button onclick="removeItem(${i})">×</button></span></div>`).join('');
+ box.innerHTML=cart.map((x,i)=>`<div class="cartrow"><span>${i+1}. ${esc(x.name)} × ${x.qty||1} ${x.choice?'- '+esc(x.choice):''}<br><small>${x.addons.map(a=>esc(a)+" (RM"+(addonPrices[a]||0).toFixed(2)+")").join(', ')}</small></span><span>RM${itemTotal(x).toFixed(2)} <button onclick="removeItem(${i})">×</button></span></div>`).join('');
  document.getElementById('total').textContent="Jumlah: RM"+cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
 }
 function removeItem(i){cart.splice(i,1);renderCart();}
