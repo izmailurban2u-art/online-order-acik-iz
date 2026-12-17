@@ -63,7 +63,7 @@ function renderMenu(){
    let html=`<div class="item">${menuImages[name]?`<img src="${menuImages[name]}" alt="${name}" style="width:100%;height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;">`:''}<div class="itemtop"><h3>${name}</h3><span class="price">RM${price.toFixed(2)}</span></div>${desc?`<p class="desc">${desc}</p>`:''}`;
    if(choice)html+=`<label>Pilihan wajib</label><select id="choice-${menuData.indexOf(menuData.find(x=>x[0]===cat))}-${i}"><option value="">Pilih satu</option>${choice.split(" atau ").map(x=>`<option>${x}</option>`).join('')}</select>`;
    if(addons?.length)html+=`<label>Pilihan tambahan</label><div class="opts">${addons.map(a=>`<label><input type="checkbox" value="${a}" data-add="${cat}-${i}"> ${a}${a==="Cili Jeruk"?" (harga akan disahkan)":""}</label>`).join('')}</div>`;
-   html+=`<div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+   html+=`<div class="qty" style="margin-top:12px">
 <button onclick="changeQty(${menuData.indexOf(menuData.find(x=>x[0]===cat))},${i},-1)">−</button>
 <span id="qty-${menuData.indexOf(menuData.find(x=>x[0]===cat))}-${i}">1</span>
 <button onclick="changeQty(${menuData.indexOf(menuData.find(x=>x[0]===cat))},${i},1)">+</button>
