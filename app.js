@@ -43,6 +43,14 @@ const menuImages = {
  "Papa Zola Spicy Sardine Roll":"./papa-zola.JPG",
  "Nachos":"./nachos.JPG"
 };
+const addonPrices = {
+ "Extra Kuetiau":1,
+ "Extra Udang":6,
+ "Extra Kerang":2.5,
+ "Telur Mata":1.8,
+ "Telur Dadar":2.2,
+ "Cili Jeruk":0
+};
 let cart=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function renderMenu(){
@@ -67,17 +75,24 @@ function addItem(c,i){
  cart.push({name,price,choice:select?.value||"",addons:selected,key});renderCart();
 }
 function renderCart(){
- const box=document.getElementById('cartItems');if(!cart.length){box.textContent="Troli masih kosong.";document.getElementById('total').textContent="Jumlah: RM0.00";return;}
- box.innerHTML=cart.map((x,i)=>`<div class="cartrow"><span>${i+1}. ${esc(x.name)} ${x.choice?'- '+esc(x.choice):''}<br><small>${esc(x.addons.join(', '))}</small></span><span>RM${x.price.toFixed(2)} <button onclick="removeItem(${i})">×</button></span></div>`).join('');
- document.getElementById('total').textContent="Jumlah: RM"+cart.reduce((s,x)=>s+x.price,0).toFixed(2);
+ const box=document.getElementById('cartItems');
+ if(!cart.length){
+  box.textContent="Troli masih kosong.";
+  document.getElementById('total').textContent="Jumlah: RM0.00";
+  return;
+ }
+ const itemTotal=x=>x.price+x.addons.reduce((s,a)=>s+(addonPrices[a]||0),0);
+ box.innerHTML=cart.map((x,i)=>`<div class="cartrow"><span>${i+1}. ${esc(x.name)} ${x.choice?'- '+esc(x.choice):''}<br><small>${esc(x.addons.join(', '))}</small></span><span>RM${itemTotal(x).toFixed(2)} <button onclick="removeItem(${i})">×</button></span></div>`).join('');
+ document.getElementById('total').textContent="Jumlah: RM"+cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
 }
 function removeItem(i){cart.splice(i,1);renderCart();}
 function checkout(){
  if(!cart.length){alert("Troli masih kosong.");return;}
- const lines=cart.map((x,i)=>`${i+1}. ${x.name}${x.choice?" ("+x.choice+")":""}${x.addons.length?" + "+x.addons.join(", "):""} - RM${x.price.toFixed(2)}`).join("\n");
- const total=cart.reduce((s,x)=>s+x.price,0).toFixed(2);
- const msg=`Assalamualaikum Acik Iz, saya nak buat pesanan:\n${lines}\nJumlah menu: RM${total}\n\nMohon sahkan pesanan dan harga tambahan Cili Jeruk jika dipilih.`;
- const phone="";if(!phone){alert("Prototaip siap. Nombor WhatsApp kedai perlu dimasukkan dahulu sebelum fungsi hantar diaktifkan.\n\n"+msg);return;}
+ const itemTotal=x=>x.price+x.addons.reduce((s,a)=>s+(addonPrices[a]||0),0);
+ const lines=cart.map((x,i)=>`${i+1}. ${x.name}${x.choice?" ("+x.choice+")":""}${x.addons.length?" + "+x.addons.join(", "):""} - RM${itemTotal(x).toFixed(2)}`).join("\n");
+ const total=cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
+ const msg=`Assalamualaikum Acik Iz, saya nak buat pesanan:\n${lines}\nJumlah pesanan: RM${total}`;
+ const phone="60122854147";
  location.href=`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
 }
 renderMenu();renderCart();
