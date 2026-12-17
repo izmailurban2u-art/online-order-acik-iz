@@ -27,6 +27,22 @@ const menuData = [
 ["Kiwami Saigo",22,"Kiwami Banjir: Char Kuetiau Banjir udang, kerang dan sotong bersama 2 telur mata serta udang & sotong spicy. Kiwami Goreng: Kuetiau goreng udang, kerang dan sotong balut Pattaya bersama udang dan sotong spicy.","Kiwami Banjir atau Kiwami Goreng",["Extra Kuetiau","Cili Jeruk"]]
 ]]
 ];
+const menuImages = {
+ "Char Budget":"./char-budget.JPG",
+ "Char Banjir":"./char-banjir.JPG",
+ "Char Banjir Kilat":"./char-banjir-kilat.JPG",
+ "Char Budget Cunn":"./char-budget-cun.JPG",
+ "Char Gempa":"./char-gempa.JPG",
+ "Char Kemarau":"./char-kemarau.JPG",
+ "Char Konflik":"./char-konflik.JPG",
+ "Char KeBenaran":"./char-kebenaran.JPG",
+ "Tora-Tora Single Set":"./tora2.JPG",
+ "Tora-Tora Double Set":"./tora2.JPG",
+ "Manpuku Set":"./manpuku.JPG",
+ "Pipi Zola Chicken Roll (Mesra Kanak2)":"./pipi-zola.JPG",
+ "Papa Zola Spicy Sardine Roll":"./papa-zola.JPG",
+ "Nachos":"./nachos.JPG"
+};
 let cart=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function renderMenu(){
@@ -35,7 +51,7 @@ function renderMenu(){
   const sec=document.createElement('section');sec.innerHTML=`<h2>${cat}</h2>`;
   items.forEach((it,i)=>{
    const [name,price,desc,choice,addons]=it;
-   let html=`<div class="item"><div class="itemtop"><h3>${name}</h3><span class="price">RM${price.toFixed(2)}</span></div>${desc?`<p class="desc">${desc}</p>`:''}`;
+   let html=`<div class="item">${menuImages[name]?`<img src="${menuImages[name]}" alt="${name}" style="width:100%;height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;">`:''}<div class="itemtop"><h3>${name}</h3><span class="price">RM${price.toFixed(2)}</span></div>${desc?`<p class="desc">${desc}</p>`:''}`;
    if(choice)html+=`<label>Pilihan wajib</label><select id="choice-${menuData.indexOf(menuData.find(x=>x[0]===cat))}-${i}"><option value="">Pilih satu</option>${choice.split(" atau ").map(x=>`<option>${x}</option>`).join('')}</select>`;
    if(addons?.length)html+=`<label>Pilihan tambahan</label><div class="opts">${addons.map(a=>`<label><input type="checkbox" value="${a}" data-add="${cat}-${i}"> ${a}${a==="Cili Jeruk"?" (harga akan disahkan)":""}</label>`).join('')}</div>`;
    html+=`<button class="add" onclick="addItem(${menuData.indexOf(menuData.find(x=>x[0]===cat))},${i})">Tambah ke troli</button></div>`;
