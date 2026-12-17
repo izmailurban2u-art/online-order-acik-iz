@@ -52,6 +52,7 @@ const addonPrices = {
  "Cili Jeruk":0
 };
 let cart=[];
+let menuQty={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function renderMenu(){
  const root=document.getElementById('menu');root.innerHTML='';
@@ -62,17 +63,32 @@ function renderMenu(){
    let html=`<div class="item">${menuImages[name]?`<img src="${menuImages[name]}" alt="${name}" style="width:100%;height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;">`:''}<div class="itemtop"><h3>${name}</h3><span class="price">RM${price.toFixed(2)}</span></div>${desc?`<p class="desc">${desc}</p>`:''}`;
    if(choice)html+=`<label>Pilihan wajib</label><select id="choice-${menuData.indexOf(menuData.find(x=>x[0]===cat))}-${i}"><option value="">Pilih satu</option>${choice.split(" atau ").map(x=>`<option>${x}</option>`).join('')}</select>`;
    if(addons?.length)html+=`<label>Pilihan tambahan</label><div class="opts">${addons.map(a=>`<label><input type="checkbox" value="${a}" data-add="${cat}-${i}"> ${a}${a==="Cili Jeruk"?" (harga akan disahkan)":""}</label>`).join('')}</div>`;
-   html+=`<button class="add" onclick="addItem(${menuData.indexOf(menuData.find(x=>x[0]===cat))},${i})">Tambah ke troli</button></div>`;
+   html+=`<div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+<button onclick="changeQty(${menuData.indexOf(menuData.find(x=>x[0]===cat))},${i},-1)">−</button>
+<span id="qty-${menuData.indexOf(menuData.find(x=>x[0]===cat))}-${i}">1</span>
+<button onclick="changeQty(${menuData.indexOf(menuData.find(x=>x[0]===cat))},${i},1)">+</button>
+<button class="add" onclick="addItem(${menuData.indexOf(menuData.find(x=>x[0]===cat))},${i})">Tambah ke troli</button>
+</div></div>`;
    sec.insertAdjacentHTML('beforeend',html);
   });root.appendChild(sec);
  });
 }
+function changeQty(c,i,delta){
+ const key=`${c}-${i}`;
+ menuQty[key]=Math.max(1,(menuQty[key]||1)+delta);
+ document.getElementById(`qty-${key}`).textContent=menuQty[key];
+}
 function addItem(c,i){
- const [cat,items]=menuData[c],it=items[i],name=it[0],price=it[1],choice=it[3],addons=it[4]||[];
- const select=document.getElementById(`choice-${c}-${i}`);if(choice&&!select.value){alert("Sila pilih "+choice+".");return;}
+ const [cat,items]=menuData[c],it=items[i],name=it[0],price=it[1],choice=it[3];
+ const select=document.getElementById(`choice-${c}-${i}`);
+ if(choice&&!select.value){alert("Sila pilih "+choice+".");return;}
  const selected=[...document.querySelectorAll(`[data-add="${cat}-${i}"]:checked`)].map(x=>x.value);
+ const qty=menuQty[`${c}-${i}`]||1;
  const key=name+"|"+(select?.value||"")+"|"+selected.join(",");
- cart.push({name,price,choice:select?.value||"",addons:selected,key});renderCart();
+ cart.push({name,price,choice:select?.value||"",addons:selected,key,qty});
+ menuQty[`${c}-${i}`]=1;
+ document.getElementById(`qty-${c}-${i}`).textContent="1";
+ renderCart();
 }
 function renderCart(){
  const box=document.getElementById('cartItems');
@@ -82,14 +98,14 @@ function renderCart(){
   return;
  }
  const itemTotal=x=>x.price+x.addons.reduce((s,a)=>s+(addonPrices[a]||0),0);
- box.innerHTML=cart.map((x,i)=>`<div class="cartrow"><span>${i+1}. ${esc(x.name)} ${x.choice?'- '+esc(x.choice):''}<br><small>${esc(x.addons.join(', '))}</small></span><span>RM${itemTotal(x).toFixed(2)} <button onclick="removeItem(${i})">×</button></span></div>`).join('');
+ box.innerHTML=cart.map((x,i)=>`<div class="cartrow"><span>${i+1}. ${esc(x.name)} × ${x.qty||1} ${x.choice?'- '+esc(x.choice):''}<br><small>${esc(x.addons.join(', '))}</small></span><span>RM${itemTotal(x).toFixed(2)} <button onclick="removeItem(${i})">×</button></span></div>`).join('');
  document.getElementById('total').textContent="Jumlah: RM"+cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
 }
 function removeItem(i){cart.splice(i,1);renderCart();}
 function checkout(){
  if(!cart.length){alert("Troli masih kosong.");return;}
- const itemTotal=x=>x.price+x.addons.reduce((s,a)=>s+(addonPrices[a]||0),0);
- const lines=cart.map((x,i)=>`${i+1}. ${x.name}${x.choice?" ("+x.choice+")":""}${x.addons.length?" + "+x.addons.join(", "):""} - RM${itemTotal(x).toFixed(2)}`).join("\n");
+ const itemTotal=x=>(x.price+x.addons.reduce((s,a)=>s+(addonPrices[a]||0),0))*(x.qty||1);
+ const lines=cart.map((x,i)=>`${i+1}. ${x.name} × ${x.qty||1}${x.choice?" ("+x.choice+")":""}${x.addons.length?" + "+x.addons.join(", "):""} - RM${itemTotal(x).toFixed(2)}`).join("\n");
  const total=cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
  const msg=`Assalamualaikum Acik Iz, saya nak buat pesanan:\n${lines}\nJumlah pesanan: RM${total}`;
  const phone="60122854147";
