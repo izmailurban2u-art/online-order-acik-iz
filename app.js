@@ -30,7 +30,7 @@ const menuData = [
 const menuImages = {
  "Char Budget":"./char-budget.JPG",
  "Char Banjir":"./char-banjir.JPG",
- "Char Banjir Kilat":"./char-banjir-kilat.JPG",
+ "Char Banjir Kilat":"https://izmailurban2u-art.github.io/online-order-acik-iz/char-banjir-kilat.JPG", 
  "Char Budget Cunn":"./char-budget-cun.JPG",
  "Char Gempa":"./char-gempa.JPG",
  "Char Kemarau":"./char-kemarau.JPG",
