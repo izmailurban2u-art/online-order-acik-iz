@@ -28,7 +28,16 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 <main>
 <div class="notice">Pilih menu dan masukkan ke troli. Semak pesanan sebelum hantar melalui WhatsApp. Ini prototaip awal; pesanan belum disimpan ke dashboard.</div>
 <div id="menu"></div>
-<section class="cart"><h2>Troli Pesanan</h2><div id="cartItems">Troli masih kosong.</div><div id="total" style="margin-top:10px;font-weight:bold">Jumlah: RM0.00</div><button onclick="checkout()">Hantar pesanan melalui WhatsApp</button><p class="small">Nombor WhatsApp boleh ditetapkan kemudian dalam fail app.js.</p></section>
+<section class="cart">
+<h2>Troli Pesanan</h2>
+<div id="cartItems">Troli masih kosong.</div>
+<div id="total" style="margin-top:10px;font-weight:bold">Jumlah: RM0.00</div>
+
+<textarea id="orderNote" placeholder="Nota pesanan (contoh: kurang pedas, asingkan cili)" rows="3" style="width:100%;margin-top:12px;padding:10px;border-radius:8px"></textarea>
+
+<button onclick="checkout()">Hantar pesanan melalui WhatsApp</button>
+<p class="small">Nombor WhatsApp Acik Iz.</p>
+</section>
 </main><footer>Acik Iz Char Kuetiau · PWA prototaip</footer>
 <script src="app.js?v=7"></script>
 </body></html>
