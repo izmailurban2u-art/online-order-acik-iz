@@ -135,6 +135,8 @@ function checkout(){
  location.href=`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
 }
 
+renderMenu();
+renderCart();
 
-renderMenu();renderCart();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+
