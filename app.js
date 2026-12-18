@@ -2,276 +2,404 @@ const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const app = document.getElementById("app");
 
-const menuData = [
-["Char Kuetiau Banjir",[
-["Char Kosong-Kosong",6.5,"Char Kuetiau Tanpa Seafood.",null,["Extra Kuetiau","Telur Mata","Telur Dadar","Cili Jeruk"]],
-["Char Budget",7.5,"Char Kuetiau Udang Atau Kerang","Udang atau Kerang",["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar","Cili Jeruk"]],
-["Char Banjir",9,"Char Kuetiau Udang Campur Kerang.",null,["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar","Cili Jeruk"]],
-["Char Banjir Kilat",10,"Char Kuetiau Udang Campur Kerang Dan Telur Mata.",null,["Extra Kuetiau","Extra Udang","Extra Kerang","Cili Jeruk"]],
-["Char Budget Cunn",13.5,"Char Kuetiau Budget udang dan kerang bersama udang spicy.",null,["Cili Jeruk"]],
-["Char Gempa",17,"Char Banjir Kilat + Udang Spicy.",null,["Cili Jeruk"]]
-]],
-["Char Kuetiau Goreng",[
-["Char Kemarau",11,"Kuetiau Goreng Udang Kerang & Telur Dadar Udang Jeruk.",null,["Extra Kuetiau","Extra Udang","Extra Kerang","Cili Jeruk"]],
-["Char Konflik",10.5,"Kuetiau Goreng Udang Kerang Balut Telur Pattaya.",null,["Extra Kuetiau","Extra Udang","Extra Kerang","Cili Jeruk"]],
-["Char KeBenaran",10.5,"Kuetiau Goreng Sotong Telur Pattaya.",null,["Extra Kuetiau","Cili Jeruk"]]
-]],
-["Menu Santai",[
-["Tora-Tora Single Set",10,"Burger single daging atau ayam, cheese, nenas grill, 60g nachos dan cheese sos.","Ayam atau Daging"],
-["Tora-Tora Double Set",15,"Burger double daging atau ayam, double cheese, nenas grill, 100g nachos dan 2 sos.","Ayam atau Daging"],
-["Manpuku Set",8,"Roti John Daging Black Pepper atau Ayam Cayenne, 50g nachos dan cheese sos.","Daging Black Pepper atau Ayam Cayenne"],
-["Pipi Zola Chicken Roll (Mesra Kanak2)",6,"4 keping roti Gardenia gulung berinti mushroom chicken mayo bersama cheese sos."],
-["Papa Zola Spicy Sardine Roll",7,"5 keping roti Gardenia roll berinti sardine spicy dihidang bersama cheese sos."],
-["Nachos",5.5,"100g nachos bersama Pitmaster sos dan cheese sos."]
-]],
-["Add Onn",[
-["Udang Spicy",8.5],
-["Telur Mata",1.8],
-["Telur Dadar",2.2],
-["Udang Extra",6],
-["Kerang Extra",2.5],
-["Kuetiau Extra",1]
-]],
-["Special Edition Menu",[
-["Kiwami Saigo",22,"Kiwami Banjir: Char Kuetiau Banjir udang, kerang dan sotong bersama 2 telur mata serta udang & sotong spicy. Kiwami Goreng: Kuetiau goreng udang, kerang dan sotong balut Pattaya bersama udang dan sotong spicy.","Kiwami Banjir atau Kiwami Goreng",["Extra Kuetiau","Cili Jeruk"]]
-]]
-];
+let notificationTimer = null;
+let knownOrderIds = new Set();
+let swRegistration = null;
 
-const menuImages = {
- "Char Budget":"./char-budget.JPG",
- "Char Banjir":"./char-banjir.JPG",
- "Char Banjir Kilat":"https://izmailurban2u-art.github.io/online-order-acik-iz/char-banjir-kilat.JPG",
- "Char Budget Cunn":"./char-budget-cun.JPG",
- "Char Gempa":"./char-gempa.JPG",
- "Char Kemarau":"./char-kemarau.JPG",
- "Char Konflik":"./char-konflik.JPG",
- "Char KeBenaran":"./char-kebenaran.JPG",
- "Tora-Tora Single Set":"./tora2.JPG",
- "Tora-Tora Double Set":"./tora2.JPG",
- "Manpuku Set":"./manpuku.JPG",
- "Pipi Zola Chicken Roll (Mesra Kanak2)":"./pipi-zola.JPG",
- "Papa Zola Spicy Sardine Roll":"./papa-zola.JPG",
- "Nachos":"./nachos.JPG"
-};
+function loginPage() {
+  app.innerHTML = `
+    <h2>Login Pemilik Kedai</h2>
+    <p>Masukkan email dan password akaun pemilik.</p>
+    <form id="loginForm">
+      <input id="email" type="email" placeholder="Email" required>
+      <input id="password" type="password" placeholder="Password" required>
+      <button type="submit">Login</button>
+    </form>
+    <p id="loginStatus"></p>
+  `;
 
-const addonPrices = {
- "Extra Kuetiau":1,
- "Extra Udang":6,
- "Extra Kerang":2.5,
- "Telur Mata":1.8,
- "Telur Dadar":2.2,
- "Cili Jeruk":0
-};
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const status = document.getElementById("loginStatus");
 
-let cart=[];
-let menuQty={};
+    status.textContent = "Sedang login...";
 
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({
- "&":"&amp;",
- "<":"&lt;",
- ">":"&gt;",
- '"':"&quot;",
- "'":"&#39;"
-}[c]));
+    const { error } = await db.auth.signInWithPassword({ email, password });
 
-function itemTotal(x){
- return (x.price+x.addons.reduce((s,a)=>s+(addonPrices[a]||0),0))*(x.qty||1);
+    if (error) {
+      status.textContent = "Login gagal: " + error.message;
+      return;
+    }
+
+    dashboard();
+  });
 }
 
-function renderMenu(){
- const root=document.getElementById('menu');
- root.innerHTML='';
+function dashboard() {
+  app.innerHTML = `
+    <h2>Dashboard Kedai</h2>
+    <p>Selamat datang ke System Kedai Acik Iz.</p>
 
- menuData.forEach(([cat,items],c)=>{
-  const sec=document.createElement('section');
-  sec.innerHTML=`<h2>${cat}</h2>`;
+    <div class="menu" data-page="Pesanan Masuk">
+      <h3>📥 Pesanan Masuk</h3>
+      <p>Urus pesanan pelanggan dari Order.</p>
+    </div>
 
-  items.forEach((it,i)=>{
-   const [name,price,desc,choice,addons]=it;
+    <div class="menu" data-page="Jualan">
+      <h3>💰 Jualan</h3>
+      <p>Rekod jualan harian dan platform.</p>
+    </div>
 
-   let html=`<div class="item">
-   ${menuImages[name]?`<img src="${menuImages[name]}" alt="${name}" style="width:100%;height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;">`:''}
-   <div class="itemtop">
-   <h3>${name}</h3>
-   <span class="price">RM${price.toFixed(2)}</span>
-   </div>
-   ${desc?`<p class="desc">${desc}</p>`:''}`;
+    <div class="menu" data-page="Belanja Niaga">
+      <h3>🧾 Belanja Niaga</h3>
+      <p>Rekod perbelanjaan kedai.</p>
+    </div>
 
-   if(choice){
-    html+=`<label>Pilihan wajib</label>
-    <select id="choice-${c}-${i}">
-    <option value="">Pilih satu</option>
-    ${choice.split(" atau ").map(x=>`<option>${x}</option>`).join('')}
-    </select>`;
-   }
+    <div class="menu" data-page="Stok">
+      <h3>📦 Stok</h3>
+      <p>Urus stok bahan mentah.</p>
+    </div>
 
-   if(addons?.length){
-    html+=`<label>Pilihan tambahan</label><div class="opts">
-    ${addons.map(a=>`<label><input type="checkbox" value="${a}" data-add="${c}-${i}"> ${a}${a==="Cili Jeruk"?" (Percuma)":""}</label>`).join('')}
-    </div>`;
-   }
+    <div class="menu" data-page="Menu ON/OFF">
+      <h3>🍜 Menu ON/OFF</h3>
+      <p>Kawal menu yang tersedia atau habis.</p>
+    </div>
 
-   html+=`<div class="qty" style="margin-top:12px">
-   <button onclick="changeQty(${c},${i},-1)">−</button>
-   <span id="qty-${c}-${i}">1</span>
-   <button onclick="changeQty(${c},${i},1)">+</button>
-   <button class="add" onclick="addItem(${c},${i})">Tambah ke troli</button>
-   </div></div>`;
+    <div class="menu" data-page="Laporan">
+      <h3>📊 Laporan</h3>
+      <p>Semak jualan dan untung rugi.</p>
+    </div>
 
-   sec.insertAdjacentHTML('beforeend',html);
+    <div class="menu">
+      <h3>🔔 Notifikasi Pesanan</h3>
+      <p id="notificationStatus">Semak tetapan notifikasi...</p>
+      <button id="aktifNotifikasi">Aktifkan Notifikasi</button>
+    </div>
+
+    <button id="logout">Log Keluar</button>
+  `;
+
+  document.getElementById("logout").addEventListener("click", async () => {
+    hentikanNotifikasi();
+    await db.auth.signOut();
+    loginPage();
   });
 
-  root.appendChild(sec);
- });
+  document.getElementById("aktifNotifikasi").addEventListener("click", aktifkanNotifikasi);
+
+  kemasKiniStatusNotifikasi();
+  mulaNotifikasi();
 }
 
-function changeQty(c,i,delta){
- const key=`${c}-${i}`;
- menuQty[key]=Math.max(1,(menuQty[key]||1)+delta);
- document.getElementById(`qty-${key}`).textContent=menuQty[key];
+function kemasKiniStatusNotifikasi() {
+  const status = document.getElementById("notificationStatus");
+  if (!status) return;
+
+  if (!("Notification" in window)) {
+    status.textContent = "Pelayar ini tidak menyokong notifikasi sistem.";
+  } else if (Notification.permission === "granted") {
+    status.textContent = "Notifikasi sudah diaktifkan.";
+  } else if (Notification.permission === "denied") {
+    status.textContent = "Notifikasi disekat. Benarkan melalui tetapan pelayar.";
+  } else {
+    status.textContent = "Tekan butang untuk benarkan notifikasi.";
+  }
 }
 
-function addItem(c,i){
- const [cat,items]=menuData[c];
- const it=items[i];
- const name=it[0];
- const price=it[1];
- const choice=it[3];
-
- const select=document.getElementById(`choice-${c}-${i}`);
-
- if(choice&&!select.value){
-  alert("Sila pilih "+choice+".");
-  return;
- }
-
- const selected=[...document.querySelectorAll(`[data-add="${c}-${i}"]:checked`)].map(x=>x.value);
- const qty=menuQty[`${c}-${i}`]||1;
-
- cart.push({
-  name,
-  price,
-  choice:select?.value||"",
-  addons:selected,
-  qty
- });
-
- menuQty[`${c}-${i}`]=1;
- document.getElementById(`qty-${c}-${i}`).textContent="1";
-
- renderCart();
-}
-
-function renderCart(){
- const box=document.getElementById('cartItems');
-
- if(!cart.length){
-  box.textContent="Troli masih kosong.";
-  document.getElementById('total').textContent="Jumlah: RM0.00";
-  return;
- }
-
- box.innerHTML=cart.map((x,i)=>`
- <div class="cartrow">
- <span>${i+1}. ${esc(x.name)} × ${x.qty||1} ${x.choice?'- '+esc(x.choice):''}
- <br><small>${x.addons.map(a=>esc(a)+" (RM"+(addonPrices[a]||0).toFixed(2)+")").join(', ')}</small>
- </span>
- <span>RM${itemTotal(x).toFixed(2)}
- <button onclick="removeItem(${i})">×</button>
- </span>
- </div>`).join('');
-
- document.getElementById('total').textContent=
- "Jumlah: RM"+cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
-}
-
-function removeItem(i){
- cart.splice(i,1);
- renderCart();
-}
-
-async function checkout(){
- if(!cart.length){
-  alert("Troli masih kosong.");
-  return;
- }
-
- const customerName=document.getElementById("customerName").value.trim();
- const customerPhone=document.getElementById("customerPhone").value.trim();
- const orderType=document.getElementById("orderType").value;
- const address=document.getElementById("deliveryAddress").value.trim();
- const note=document.getElementById("orderNote").value.trim();
-
- if(!customerName||!customerPhone){
-  alert("Sila isi nama dan nombor telefon.");
-  return;
- }
-
- if(orderType==="Delivery"&&!address){
-  alert("Sila isi alamat penghantaran.");
-  return;
- }
-
- const total=cart.reduce((s,x)=>s+itemTotal(x),0);
-
- const lines=cart.map((x,i)=>
-  `${i+1}. ${x.name} × ${x.qty||1}${x.choice?" ("+x.choice+")":""}${x.addons.length?" + "+x.addons.join(", "):""} - RM${itemTotal(x).toFixed(2)}`
- ).join("\n");
-
- const msg=`Assalamualaikum Acik Iz, saya nak buat pesanan:
-Nama: ${customerName}
-Telefon: ${customerPhone}
-Jenis pesanan: ${orderType}${orderType==="Delivery"?"\nAlamat: "+address:""}
-${lines}
-Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
-
- const button=document.getElementById("checkoutButton");
- button.disabled=true;
- button.textContent="Sedang menyimpan pesanan...";
-
- try{
-  const {error}=await db.from("orders").insert({
-   customer_name:customerName,
-   customer_phone:customerPhone,
-   order_type:orderType,
-   delivery_address:address,
-   order_items:cart.map(x=>({
-    name:x.name,
-    price:x.price,
-    choice:x.choice,
-    addons:x.addons,
-    quantity:x.qty||1,
-    item_total:itemTotal(x)
-   })),
-   total_amount:total,
-   notes:note,
-   status:"Baru"
-  });
-
-  if(error){
-   alert("Pesanan belum berjaya disimpan.\n"+error.message+"\nSila cuba sekali lagi.");
-   button.disabled=false;
-   button.textContent="Hantar pesanan melalui WhatsApp";
-   return;
+async function aktifkanNotifikasi() {
+  if (!("Notification" in window)) {
+    alert("Pelayar ini tidak menyokong notifikasi sistem.");
+    return;
   }
 
-  button.textContent="Pesanan disimpan!";
-  alert("Pesanan berjaya direkodkan dalam Kedai. WhatsApp akan dibuka sekarang.");
+  const permission = await Notification.requestPermission();
+  kemasKiniStatusNotifikasi();
 
-  const phone="60122854147";
-  location.href=`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-
- }catch(error){
-  alert("Ralat sambungan. Pesanan belum disimpan.\n"+error.message);
-  button.disabled=false;
-  button.textContent="Hantar pesanan melalui WhatsApp";
- }
+  if (permission === "granted") {
+    alert("Notifikasi berjaya diaktifkan!");
+  } else {
+    alert("Kebenaran notifikasi belum diberikan.");
+  }
 }
 
-renderMenu();
-renderCart();
+async function mulaNotifikasi() {
+  if (notificationTimer) return;
 
-if('serviceWorker' in navigator){
- navigator.serviceWorker.register('./sw.js');
+  if ("serviceWorker" in navigator) {
+    try {
+      swRegistration = await navigator.serviceWorker.register("./sw.js");
+    } catch (error) {
+      console.log("Service worker tidak tersedia:", error);
+    }
+  }
+
+  const { data, error } = await db
+    .from("orders")
+    .select("id")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    console.log("Gagal sediakan notifikasi:", error.message);
+    return;
+  }
+
+  knownOrderIds = new Set((data || []).map(order => order.id));
+
+  notificationTimer = setInterval(semakPesananBaharu, 15000);
 }
+
+function hentikanNotifikasi() {
+  if (notificationTimer) {
+    clearInterval(notificationTimer);
+    notificationTimer = null;
+  }
+  knownOrderIds.clear();
+}
+
+async function semakPesananBaharu() {
+  const { data, error } = await db
+    .from("orders")
+    .select("id,customer_name,total_amount,created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error || !data) {
+    console.log("Semakan pesanan gagal:", error?.message);
+    return;
+  }
+
+  const pesananBaru = data.filter(order => !knownOrderIds.has(order.id));
+
+  data.forEach(order => knownOrderIds.add(order.id));
+
+  if (knownOrderIds.size > 100) {
+    knownOrderIds = new Set(data.map(order => order.id));
+  }
+
+  pesananBaru.reverse().forEach(order => {
+    paparAmaranPesanan(order);
+  });
+}
+
+function paparAmaranPesanan(order) {
+  const nama = order.customer_name || "Pelanggan";
+  const jumlah = Number(order.total_amount || 0).toFixed(2);
+
+  paparToast(`Pesanan baru: ${nama} · RM${jumlah}`);
+  bunyiAmaran();
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    const options = {
+      body: `${nama} membuat pesanan. Jumlah RM${jumlah}`,
+      icon: "./icon.svg",
+      tag: "order-" + order.id
+    };
+
+    if (swRegistration) {
+      swRegistration.showNotification("Pesanan Baru Acik Iz!", options);
+    } else {
+      new Notification("Pesanan Baru Acik Iz!", options);
+    }
+  }
+
+  if ("vibrate" in navigator) {
+    navigator.vibrate([300, 150, 300]);
+  }
+}
+
+function paparToast(mesej) {
+  let toast = document.getElementById("orderAlert");
+
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "orderAlert";
+    toast.style.cssText = `
+      position:fixed;
+      top:15px;
+      left:5%;
+      width:90%;
+      padding:16px;
+      background:#166534;
+      color:white;
+      font-weight:bold;
+      border-radius:12px;
+      z-index:99999;
+      box-shadow:0 4px 12px #0005;
+      text-align:center;
+    `;
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = "🔔 " + mesej;
+  toast.style.display = "block";
+
+  clearTimeout(toast.hideTimer);
+  toast.hideTimer = setTimeout(() => {
+    toast.style.display = "none";
+  }, 7000);
+}
+
+function bunyiAmaran() {
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+
+    const audio = new AudioContext();
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.15;
+
+    oscillator.start();
+    oscillator.stop(audio.currentTime + 0.35);
+    oscillator.onended = () => audio.close();
+  } catch (error) {
+    console.log("Bunyi amaran tidak tersedia.");
+  }
+}
+
+async function pesananMasuk() {
+  app.innerHTML = `
+    <h2>📥 Pesanan Masuk</h2>
+    <p>Sedang mengambil pesanan...</p>
+    <button id="kembali">⬅ Kembali</button>
+  `;
+
+  document.getElementById("kembali").addEventListener("click", dashboard);
+
+  const { data, error } = await db
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    app.innerHTML = `
+      <h2>📥 Pesanan Masuk</h2>
+      <p>Gagal mengambil pesanan: ${error.message}</p>
+      <button id="kembali">⬅ Kembali</button>
+    `;
+    document.getElementById("kembali").addEventListener("click", dashboard);
+    return;
+  }
+
+  if (!data.length) {
+    app.innerHTML = `
+      <h2>📥 Pesanan Masuk</h2>
+      <p>Belum ada pesanan.</p>
+      <button id="kembali">⬅ Kembali</button>
+    `;
+  } else {
+    app.innerHTML = `
+      <h2>📥 Pesanan Masuk (${data.length})</h2>
+      <div id="senaraiPesanan"></div>
+      <button id="kembali">⬅ Kembali</button>
+    `;
+
+    const senarai = document.getElementById("senaraiPesanan");
+
+    data.forEach(order => {
+      const item = document.createElement("div");
+      item.className = "menu";
+
+      const tajuk = document.createElement("h3");
+      tajuk.textContent = order.customer_name || "Pelanggan";
+
+      const butiran = document.createElement("p");
+      butiran.textContent =
+        "Telefon: " + (order.customer_phone || "-") +
+        "\nJenis: " + (order.order_type || "-") +
+        "\nAlamat: " + (order.delivery_address || "-") +
+        "\nPesanan: " + JSON.stringify(order.order_items) +
+        "\nJumlah: RM" + Number(order.total_amount).toFixed(2) +
+        "\nStatus: " + (order.status || "Baru");
+
+      item.append(tajuk, butiran);
+      senarai.appendChild(item);
+    });
+
+    document.getElementById("kembali").addEventListener("click", dashboard);
+  }
+}
+
+function bukaHalaman(nama) {
+  if (nama === "Pesanan Masuk") {
+    pesananMasuk();
+    return;
+  }
+
+  app.innerHTML = `
+    <h2>${nama}</h2>
+    <p>Fungsi modul ini akan kita bina seterusnya.</p>
+    <button id="kembali">⬅ Kembali ke Dashboard</button>
+  `;
+
+  document.getElementById("kembali").addEventListener("click", dashboard);
+}
+
+app.addEventListener("click", function(e) {
+  const menu = e.target.closest(".menu");
+  if (menu && menu.dataset.page) {
+    bukaHalaman(menu.dataset.page);
+  }
+});
+
+function paparanReset() {
+  app.innerHTML = `
+    <h2>Tetapkan Password Baharu</h2>
+    <input id="passwordBaru" type="password" placeholder="Password baharu">
+    <input id="passwordSahkan" type="password" placeholder="Ulang password baharu">
+    <button id="simpanPassword">Simpan Password</button>
+    <p id="resetStatus"></p>
+  `;
+
+  document.getElementById("simpanPassword").onclick = async () => {
+    const password = document.getElementById("passwordBaru").value;
+    const sahkan = document.getElementById("passwordSahkan").value;
+    const status = document.getElementById("resetStatus");
+
+    if (password.length < 6) {
+      status.textContent = "Password mesti sekurang-kurangnya 6 aksara.";
+      return;
+    }
+
+    if (password !== sahkan) {
+      status.textContent = "Password tidak sama.";
+      return;
+    }
+
+    const { error } = await db.auth.updateUser({ password });
+
+    if (error) {
+      status.textContent = error.message;
+    } else {
+      status.textContent = "Password berjaya ditukar!";
+      setTimeout(() => dashboard(), 1500);
+    }
+  };
+}
+
+db.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    paparanReset();
+  }
+});
+
+async function mula() {
+  const { data } = await db.auth.getSession();
+
+  if (data.session) {
+    dashboard();
+  } else {
+    loginPage();
+  }
+}
+
+mula();
