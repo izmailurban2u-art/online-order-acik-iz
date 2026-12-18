@@ -103,13 +103,25 @@ function renderCart(){
 }
 function removeItem(i){cart.splice(i,1);renderCart();}
 
+
 function checkout(){
  if(!cart.length){alert("Troli masih kosong.");return;}
+
+ const orderType=document.getElementById("orderType").value;
+ const address=document.getElementById("deliveryAddress").value.trim();
+
+ if(orderType==="Delivery"&&!address){
+  alert("Sila isi alamat penghantaran.");
+  return;
+ }
+
  const itemTotal=x=>(x.price+x.addons.reduce((s,a)=>s+(addonPrices[a]||0),0))*(x.qty||1);
  const lines=cart.map((x,i)=>`${i+1}. ${x.name} × ${x.qty||1}${x.choice?" ("+x.choice+")":""}${x.addons.length?" + "+x.addons.join(", "):""} - RM${itemTotal(x).toFixed(2)}`).join("\n");
  const total=cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
  const note=document.getElementById("orderNote").value.trim();
- const msg=`Assalamualaikum Acik Iz, saya nak buat pesanan:\n${lines}\nJumlah pesanan: RM${total}${note?"\nNota: "+note:""}`;
+
+ const msg=`Assalamualaikum Acik Iz, saya nak buat pesanan:\nJenis pesanan: ${orderType}${orderType==="Delivery"?"\nAlamat: "+address:""}\n${lines}\nJumlah pesanan: RM${total}${note?"\nNota: "+note:""}`;
+
  const phone="60122854147";
  location.href=`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
 }
