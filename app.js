@@ -134,7 +134,7 @@ function changeQty(c,i,delta){
 }
 
 function addItem(c,i){
- const [cat,items]=menuData[c];
+ const [,items]=menuData[c];
  const it=items[i];
  const name=it[0];
  const price=it[1];
@@ -232,25 +232,28 @@ Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
  button.textContent="Sedang menyimpan pesanan...";
 
  try{
+  const orderItems=cart.map(x=>({
+   name:x.name,
+   price:x.price,
+   choice:x.choice,
+   addons:x.addons,
+   quantity:x.qty||1,
+   item_total:itemTotal(x)
+  }));
+
   const {error}=await db.from("orders").insert({
-   customer_name:customerName,
-   customer_phone:customerPhone,
+   name:customerName,
+   fon:customerPhone,
    order_type:orderType,
-   delivery_address:address,
-   order_items:cart.map(x=>({
-    name:x.name,
-    price:x.price,
-    choice:x.choice,
-    addons:x.addons,
-    quantity:x.qty||1,
-    item_total:itemTotal(x)
-   })),
+   deli_add:address,
+   order_item:orderItems,
    total_amount:total,
-   notes:note,
+   note:note,
    status:"Baru"
   });
 
   if(error){
+   console.error("Ralat simpan pesanan:",error);
    alert("Pesanan belum berjaya disimpan.\n"+error.message+"\nSila cuba sekali lagi.");
    button.disabled=false;
    button.textContent="Hantar pesanan melalui WhatsApp";
@@ -264,6 +267,7 @@ Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
   location.href=`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
 
  }catch(error){
+  console.error(error);
   alert("Ralat sambungan. Pesanan belum disimpan.\n"+error.message);
   button.disabled=false;
   button.textContent="Hantar pesanan melalui WhatsApp";
