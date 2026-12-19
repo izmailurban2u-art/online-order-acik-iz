@@ -245,12 +245,12 @@ Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
    name:customerName,
    fon:customerPhone,
    order_type:orderType,
-   deli_add:address,
+   delivery_address:address,
    order_item:orderItems,
    total_amount:total,
    note:note,
    status:"Baru"
-  });
+});
 
   if(error){
    console.error("Ralat simpan pesanan:",error);
