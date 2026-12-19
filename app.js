@@ -246,7 +246,7 @@ Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
    customer_phone:customerPhone,
    order_type:orderType,
    delivery_address:address,
-   order_item:orderItems,
+   order_items:orderItems,
    total_amount:total,
    notes:note,
    status:"Baru"
