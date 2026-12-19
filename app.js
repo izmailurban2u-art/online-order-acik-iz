@@ -242,13 +242,13 @@ Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
   }));
 
   const {error}=await db.from("orders").insert({
-   name:customerName,
+   customer_name:customerName,
    customer_phone:customerPhone,
    order_type:orderType,
    delivery_address:address,
    order_item:orderItems,
    total_amount:total,
-   note:note,
+   notes:note,
    status:"Baru"
 });
 
