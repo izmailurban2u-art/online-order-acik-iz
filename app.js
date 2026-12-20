@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
@@ -478,14 +477,29 @@ function renderCart(){
 
  box.innerHTML=cart.map((x,i)=>`
  <div class="cartrow">
- <span>${i+1}. ${esc(x.name)} × ${x.qty||1} ${x.choice?"- "+esc(x.choice):""}
- <br><small>${x.addons.map(a=>esc(a)+" (RM"+(addonPrices[a]||0).toFixed(2)+")").join(", ")}</small></span>
+ <span>${i+1}. ${esc(x.name)} ${x.choice?"- "+esc(x.choice):""}
+ <br><small>${x.addons.map(a=>esc(a)+" (RM"+(addonPrices[a]||0).toFixed(2)+")").join(", ")}</small>
+ <br>
+ <span style="display:inline-flex;align-items:center;gap:10px;margin-top:8px;">
+ <button type="button" onclick="changeCartQty(${i},-1)">−</button>
+ <strong>${x.qty||1}</strong>
+ <button type="button" onclick="changeCartQty(${i},1)">+</button>
+ </span>
+ </span>
  <span>RM${itemTotal(x).toFixed(2)}<button onclick="removeItem(${i})">×</button></span>
  </div>`).join("");
 
  document.getElementById("total").textContent=
   "Jumlah sebelum diskaun: RM"+
   cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
+}
+
+function changeCartQty(i,delta){
+ if(!cart[i]) return;
+
+ cart[i].qty=Math.max(1,(cart[i].qty||1)+delta);
+
+ renderCart();
 }
 
 function removeItem(i){
