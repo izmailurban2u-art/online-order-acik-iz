@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
@@ -130,6 +131,14 @@ let menuControlStatus={};
 let menuControlsLoaded=false;
 let menuControlError=null;
 
+// STATUS WAKTU OPERASI KEDAI
+let storeIsOpen=false;
+let storeStatusLoaded=false;
+let storeStatusError=null;
+let storeStatusMessage="";
+
+const STORE_TIMEZONE="Asia/Kuala_Lumpur";
+
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({
  "&":"&amp;",
  "<":"&lt;",
@@ -146,6 +155,140 @@ function isControlOn(key){
 
 function itemTotal(x){
  return (x.price+x.addons.reduce((s,a)=>s+(addonPrices[a]||0),0))*(x.qty||1);
+}
+
+// Dapatkan hari dan masa Malaysia
+function getMalaysiaTime(){
+ const parts=new Intl.DateTimeFormat("en-GB",{
+  timeZone:STORE_TIMEZONE,
+  weekday:"long",
+  hour:"2-digit",
+  minute:"2-digit",
+  hourCycle:"h23"
+ }).formatToParts(new Date());
+
+ const values={};
+ parts.forEach(p=>values[p.type]=p.value);
+
+ return {
+  day:values.weekday.toLowerCase(),
+  minutes:Number(values.hour)*60+Number(values.minute)
+ };
+}
+
+// Semak sama ada masa sekarang berada dalam slot operasi
+function isWithinOperatingHours(hours){
+ if(!hours||typeof hours!=="object") return false;
+
+ const now=getMalaysiaTime();
+ const today=hours[now.day];
+
+ if(!today) return false;
+
+ // Sokong format slot lama dan format dua slot
+ const slots=Array.isArray(today)?today:[today];
+
+ return slots.some(slot=>{
+  if(!slot||!slot.open||!slot.close) return false;
+
+  const openParts=slot.open.split(":").map(Number);
+  const closeParts=slot.close.split(":").map(Number);
+
+  if(openParts.length!==2||closeParts.length!==2) return false;
+  if(openParts.some(Number.isNaN)||closeParts.some(Number.isNaN)) return false;
+
+  const open=openParts[0]*60+openParts[1];
+
+  let close=closeParts[0]*60+closeParts[1];
+
+  // 23:59 bermaksud sehingga hujung hari
+  if(slot.close==="23:59") close=1440;
+
+  return now.minutes>=open&&now.minutes<close;
+ });
+}
+
+// Paparkan status kedai dan kawal butang checkout
+function updateStoreStatusUI(){
+ const menu=document.getElementById("menu");
+ let notice=document.getElementById("storeStatusNotice");
+
+ if(!notice&&menu&&menu.parentNode){
+  notice=document.createElement("div");
+  notice.id="storeStatusNotice";
+  notice.style.cssText="padding:12px;margin:12px 0;border-radius:10px;font-weight:bold;text-align:center;";
+  menu.parentNode.insertBefore(notice,menu);
+ }
+
+ if(notice){
+  if(!storeStatusLoaded){
+   notice.textContent="Sedang menyemak waktu operasi...";
+   notice.style.background="#eeeeee";
+   notice.style.color="#333333";
+  }else if(storeIsOpen){
+   notice.textContent="Kedai sedang dibuka. Pesanan diterima seperti biasa.";
+   notice.style.background="#e3f5e5";
+   notice.style.color="#176b2c";
+  }else{
+   notice.textContent=storeStatusMessage||"Maaf, kedai sedang tutup. Pesanan belum boleh dibuat.";
+   notice.style.background="#fde8e8";
+   notice.style.color="#a51d1d";
+  }
+ }
+
+ const button=document.getElementById("checkoutButton");
+
+ if(button){
+  if(!storeStatusLoaded||!storeIsOpen){
+   button.disabled=true;
+   button.textContent="Pesanan ditutup buat sementara";
+  }else{
+   button.disabled=false;
+   button.textContent="Hantar pesanan melalui WhatsApp";
+  }
+ }
+}
+
+// Baca waktu operasi dan Special Close daripada KEDAI
+async function refreshStoreStatus(){
+ try{
+  const {data,error}=await db
+   .from("store_settings")
+   .select("operating_hours,special_close,special_close_message")
+   .eq("id",1)
+   .maybeSingle();
+
+  if(error) throw error;
+  if(!data) throw new Error("Tetapan waktu operasi tidak dijumpai.");
+
+  storeStatusLoaded=true;
+  storeStatusError=null;
+
+  if(data.special_close===true){
+   storeIsOpen=false;
+   storeStatusMessage=data.special_close_message||
+    "Kedai ditutup sementara. Pesanan tidak diterima buat masa ini.";
+  }else{
+   storeIsOpen=isWithinOperatingHours(data.operating_hours);
+   storeStatusMessage=storeIsOpen
+    ?""
+    :"Maaf, kedai sedang tutup. Sila buat pesanan semasa waktu operasi.";
+  }
+
+  updateStoreStatusUI();
+  return storeIsOpen;
+
+ }catch(error){
+  console.error("Ralat mendapatkan waktu operasi:",error);
+
+  storeIsOpen=false;
+  storeStatusLoaded=true;
+  storeStatusError=error.message;
+  storeStatusMessage="Status kedai tidak dapat disahkan. Pesanan ditutup sementara.";
+
+  updateStoreStatusUI();
+  return false;
+ }
 }
 
 // Simpan pilihan pelanggan sebelum menu dikemas kini
@@ -409,6 +552,19 @@ async function checkout(){
   return;
  }
 
+ const button=document.getElementById("checkoutButton");
+
+ // Semak semula status kedai sebelum meneruskan pesanan
+ button.disabled=true;
+ button.textContent="Menyemak waktu operasi...";
+
+ const openNow=await refreshStoreStatus();
+
+ if(!openNow){
+  alert(storeStatusMessage||"Maaf, kedai sedang tutup. Pesanan tidak dapat dihantar.");
+  return;
+ }
+
  // Pastikan menu dalam troli masih ON
  const unavailable=cart.filter(x=>
   x.controlKey&&!isControlOn(x.controlKey)
@@ -416,6 +572,8 @@ async function checkout(){
 
  if(unavailable.length){
   alert("Maaf, "+unavailable.map(x=>x.name).join(", ")+" sudah tidak tersedia. Sila buang menu tersebut daripada troli.");
+  button.disabled=false;
+  button.textContent="Hantar pesanan melalui WhatsApp";
   return;
  }
 
@@ -427,11 +585,15 @@ async function checkout(){
 
  if(!customerName||!customerPhone){
   alert("Sila isi nama dan nombor telefon.");
+  button.disabled=false;
+  button.textContent="Hantar pesanan melalui WhatsApp";
   return;
  }
 
  if(orderType==="Delivery"&&!address){
   alert("Sila isi alamat penghantaran.");
+  button.disabled=false;
+  button.textContent="Hantar pesanan melalui WhatsApp";
   return;
  }
 
@@ -448,11 +610,21 @@ Jenis pesanan: ${orderType}${orderType==="Delivery"?"\nAlamat: "+address:""}
 ${lines}
 Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
 
- const button=document.getElementById("checkoutButton");
  button.disabled=true;
  button.textContent="Sedang menyimpan pesanan...";
 
  try{
+  // Semakan terakhir sebelum rekod pesanan dimasukkan
+  const finalStoreCheck=await refreshStoreStatus();
+
+  if(!finalStoreCheck){
+   alert(storeStatusMessage||"Kedai telah ditutup. Pesanan tidak dapat dihantar.");
+   return;
+  }
+
+  button.disabled=true;
+  button.textContent="Sedang menyimpan pesanan...";
+
   const orderItems=cart.map(x=>({
    name:x.name,
    price:x.price,
@@ -495,17 +667,22 @@ Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
  }
 }
 
-// Muatkan kawalan sebelum paparkan menu
+// Muatkan kawalan dan status kedai
 renderCart();
 refreshMenuControls();
+refreshStoreStatus();
 
 // Semak perubahan status menu setiap 15 saat
 setInterval(refreshMenuControls,15000);
+
+// Semak waktu operasi setiap 30 saat
+setInterval(refreshStoreStatus,30000);
 
 // Semak semula apabila pelanggan kembali ke halaman
 document.addEventListener("visibilitychange",()=>{
  if(!document.hidden){
   refreshMenuControls();
+  refreshStoreStatus();
  }
 });
 
