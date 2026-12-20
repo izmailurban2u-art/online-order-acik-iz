@@ -136,13 +136,20 @@ function itemTotal(x){
 
 function getMalaysiaTime(){
  const parts=new Intl.DateTimeFormat("en-GB",{
-  timeZone:STORE_TIMEZONE,weekday:"long",hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+  timeZone:STORE_TIMEZONE,
+  weekday:"long",
+  hour:"2-digit",
+  minute:"2-digit",
+  hourCycle:"h23"
  }).formatToParts(new Date());
 
  const values={};
  parts.forEach(p=>values[p.type]=p.value);
 
- return {day:values.weekday.toLowerCase(),minutes:Number(values.hour)*60+Number(values.minute)};
+ return {
+  day:values.weekday.toLowerCase(),
+  minutes:Number(values.hour)*60+Number(values.minute)
+ };
 }
 
 function isWithinOperatingHours(hours){
@@ -241,10 +248,12 @@ async function refreshStoreStatus(){
 
   if(data.special_close===true){
    storeIsOpen=false;
-   storeStatusMessage=data.special_close_message||"Kedai ditutup sementara. Pesanan tidak diterima buat masa ini.";
+   storeStatusMessage=data.special_close_message||
+    "Kedai ditutup sementara. Pesanan tidak diterima buat masa ini.";
   }else{
    storeIsOpen=isWithinOperatingHours(data.operating_hours);
-   storeStatusMessage=storeIsOpen?"":"Maaf, kedai sedang tutup. Sila buat pesanan semasa waktu operasi.";
+   storeStatusMessage=storeIsOpen?"":
+    "Maaf, kedai sedang tutup. Sila buat pesanan semasa waktu operasi.";
   }
 
   updateStoreStatusUI();
@@ -270,7 +279,9 @@ function captureMenuState(){
    const select=document.getElementById(`choice-${key}`);
    if(select) state.choices[key]=select.value;
 
-   state.addons[key]=[...document.querySelectorAll(`[data-add="${key}"]:checked`)].map(x=>x.value);
+   state.addons[key]=[...document.querySelectorAll(`[data-add="${key}"]:checked`)]
+    .map(x=>x.value);
+
    state.quantities[key]=menuQty[key]||1;
   });
  });
@@ -289,12 +300,16 @@ function renderMenu(savedState={}){
  root.innerHTML="";
 
  if(!menuControlsLoaded){
-  root.textContent=menuControlError?"Menu tidak dapat dimuat. Sila refresh halaman.":"Sedang memuatkan menu...";
+  root.textContent=menuControlError?
+   "Menu tidak dapat dimuat. Sila refresh halaman.":
+   "Sedang memuatkan menu...";
   return;
  }
 
  menuData.forEach(([cat,items],c)=>{
-  const availableItems=items.map((it,i)=>({it,i})).filter(({it})=>isControlOn(menuControlKeys[it[0]]));
+  const availableItems=items.map((it,i)=>({it,i}))
+   .filter(({it})=>isControlOn(menuControlKeys[it[0]]));
+
   if(!availableItems.length) return;
 
   const sec=document.createElement("section");
@@ -317,10 +332,15 @@ function renderMenu(savedState={}){
     <option value="">${noChoiceAvailable?"Tiada pilihan tersedia":"Pilih satu"}</option>
     ${availableChoices.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}
     </select>`;
-    if(noChoiceAvailable) html+=`<p class="desc">Pilihan buat masa ini tidak tersedia.</p>`;
+
+    if(noChoiceAvailable){
+     html+=`<p class="desc">Pilihan buat masa ini tidak tersedia.</p>`;
+    }
    }
 
-   const availableAddons=(addons||[]).filter(a=>isControlOn(addonControlKeys[a]));
+   const availableAddons=(addons||[])
+    .filter(a=>isControlOn(addonControlKeys[a]));
+
    if(availableAddons.length){
     html+=`<label>Pilihan tambahan</label><div class="opts">
     ${availableAddons.map(a=>`<label><input type="checkbox" value="${esc(a)}" data-add="${key}"> ${esc(a)}${a==="Cili Jeruk"?" (Percuma)":""}</label>`).join("")}
@@ -337,10 +357,13 @@ function renderMenu(savedState={}){
    sec.insertAdjacentHTML("beforeend",html);
 
    const select=document.getElementById(`choice-${key}`);
-   if(select&&savedState.choices?.[key]&&availableChoices.includes(savedState.choices[key])) select.value=savedState.choices[key];
+   if(select&&savedState.choices?.[key]&&availableChoices.includes(savedState.choices[key])){
+    select.value=savedState.choices[key];
+   }
 
    const savedAddons=savedState.addons?.[key]||[];
-   document.querySelectorAll(`[data-add="${key}"]`).forEach(box=>box.checked=savedAddons.includes(box.value));
+   document.querySelectorAll(`[data-add="${key}"]`)
+    .forEach(box=>box.checked=savedAddons.includes(box.value));
 
    menuQty[key]=savedState.quantities?.[key]||menuQty[key]||1;
   });
@@ -351,19 +374,25 @@ function renderMenu(savedState={}){
 
 async function refreshMenuControls(){
  try{
-  const {data,error}=await db.from("menu_controls").select("item_key,is_available");
+  const {data,error}=await db.from("menu_controls")
+   .select("item_key,is_available");
+
   if(error) throw error;
 
   const newStatus={};
-  (data||[]).forEach(item=>newStatus[item.item_key]=item.is_available===true);
+  (data||[]).forEach(item=>{
+   newStatus[item.item_key]=item.is_available===true;
+  });
 
   const changed=JSON.stringify(newStatus)!==JSON.stringify(menuControlStatus);
 
   if(changed||!menuControlsLoaded){
    const savedState=captureMenuState();
+
    menuControlStatus=newStatus;
    menuControlsLoaded=true;
    menuControlError=null;
+
    renderMenu(savedState);
   }
 
@@ -377,6 +406,7 @@ async function refreshMenuControls(){
 function changeQty(c,i,delta){
  const key=`${c}-${i}`;
  menuQty[key]=Math.max(1,(menuQty[key]||1)+delta);
+
  const qty=document.getElementById(`qty-${key}`);
  if(qty) qty.textContent=menuQty[key];
 }
@@ -402,10 +432,12 @@ function addItem(c,i){
 
  if(choice){
   const availableChoices=getAvailableChoices(name,choice);
+
   if(!availableChoices.length){
    alert("Maaf, semua pilihan untuk menu ini tidak tersedia.");
    return;
   }
+
   if(!select||!select.value||!availableChoices.includes(select.value)){
    alert("Sila pilih "+choice+".");
    return;
@@ -413,15 +445,25 @@ function addItem(c,i){
  }
 
  const selected=[...document.querySelectorAll(`[data-add="${c}-${i}"]:checked`)]
-  .map(x=>x.value).filter(a=>isControlOn(addonControlKeys[a]));
+  .map(x=>x.value)
+  .filter(a=>isControlOn(addonControlKeys[a]));
 
  const qty=menuQty[`${c}-${i}`]||1;
 
- cart.push({name,price,choice:select?.value||"",addons:selected,qty,controlKey:menuKey});
+ cart.push({
+  name,
+  price,
+  choice:select?.value||"",
+  addons:selected,
+  qty,
+  controlKey:menuKey
+ });
+
  menuQty[`${c}-${i}`]=1;
 
  const qtyDisplay=document.getElementById(`qty-${c}-${i}`);
  if(qtyDisplay) qtyDisplay.textContent="1";
+
  renderCart();
 }
 
@@ -441,7 +483,9 @@ function renderCart(){
  <span>RM${itemTotal(x).toFixed(2)}<button onclick="removeItem(${i})">×</button></span>
  </div>`).join("");
 
- document.getElementById("total").textContent="Jumlah: RM"+cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
+ document.getElementById("total").textContent=
+  "Jumlah sebelum diskaun: RM"+
+  cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
 }
 
 function removeItem(i){
@@ -449,7 +493,6 @@ function removeItem(i){
  renderCart();
 }
 
-// Semakan nombor telefon: wajib dan mesti mengandungi sekurang-kurangnya 8 digit
 function validateCustomerPhone(){
  const phoneInput=document.getElementById("customerPhone");
  const phone=phoneInput.value.trim();
@@ -481,12 +524,14 @@ async function checkout(){
  button.textContent="Menyemak waktu operasi...";
 
  const openNow=await refreshStoreStatus();
+
  if(!openNow){
   alert(storeStatusMessage||"Maaf, kedai sedang tutup. Pesanan tidak dapat dihantar.");
   return;
  }
 
  const unavailable=cart.filter(x=>x.controlKey&&!isControlOn(x.controlKey));
+
  if(unavailable.length){
   alert("Maaf, "+unavailable.map(x=>x.name).join(", ")+" sudah tidak tersedia. Sila buang menu tersebut daripada troli.");
   button.disabled=false;
@@ -514,6 +559,7 @@ async function checkout(){
  const orderType=document.getElementById("orderType").value;
  const address=document.getElementById("deliveryAddress").value.trim();
  const note=document.getElementById("orderNote").value.trim();
+ const promoCode=document.getElementById("promoCode")?.value.trim().toUpperCase()||"";
 
  if(orderType==="Delivery"&&!address){
   alert("Sila isi alamat penghantaran.");
@@ -523,24 +569,20 @@ async function checkout(){
   return;
  }
 
- const total=cart.reduce((s,x)=>s+itemTotal(x),0);
+ const orderItems=cart.map(x=>({
+  name:x.name,
+  price:x.price,
+  choice:x.choice,
+  addons:x.addons,
+  quantity:x.qty||1,
+  item_total:itemTotal(x)
+ }));
 
- const lines=cart.map((x,i)=>
-  `${i+1}. ${x.name} × ${x.qty||1}${x.choice?" ("+x.choice+")":""}${x.addons.length?" + "+x.addons.join(", "):""} - RM${itemTotal(x).toFixed(2)}`
- ).join("\n");
-
- const msg=`Assalamualaikum Acik Iz, saya nak buat pesanan:
-Nama: ${customerName}
-Telefon: ${customerPhone}
-Jenis pesanan: ${orderType}${orderType==="Delivery"?"\nAlamat: "+address:""}
-${lines}
-Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
-
- button.disabled=true;
  button.textContent="Sedang menyimpan pesanan...";
 
  try{
   const finalStoreCheck=await refreshStoreStatus();
+
   if(!finalStoreCheck){
    alert(storeStatusMessage||"Kedai telah ditutup. Pesanan tidak dapat dihantar.");
    return;
@@ -553,46 +595,47 @@ Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
   }
 
   const finalPhone=document.getElementById("customerPhone").value.trim();
-  if(!finalPhone){
-   alert("Nombor telefon wajib diisi. Pesanan tidak disimpan.");
-   button.disabled=false;
-   button.textContent="Hantar pesanan melalui WhatsApp";
-   return;
-  }
 
-  const orderItems=cart.map(x=>({
-   name:x.name,price:x.price,choice:x.choice,addons:x.addons,
-   quantity:x.qty||1,item_total:itemTotal(x)
-  }));
-
-  const {error}=await db.from("orders").insert({
-   customer_name:customerName,
-   customer_phone:finalPhone,
-   order_type:orderType,
-   delivery_address:address,
-   order_items:orderItems,
-   total_amount:total,
-   notes:note,
-   status:"Baru"
+  const {data,error}=await db.rpc("place_order_with_promo",{
+   p_customer_name:customerName,
+   p_customer_phone:finalPhone,
+   p_order_type:orderType,
+   p_delivery_address:address,
+   p_order_items:orderItems,
+   p_notes:note,
+   p_promo_code:promoCode||null
   });
 
-  if(error){
-   console.error("Ralat simpan pesanan:",error);
-   alert("Pesanan belum berjaya disimpan.\n"+error.message+"\nSila cuba sekali lagi.");
-   button.disabled=false;
-   button.textContent="Hantar pesanan melalui WhatsApp";
-   return;
+  if(error) throw error;
+
+  if(!data||data.success!==true){
+   throw new Error("Pesanan tidak berjaya disimpan.");
   }
 
+  const lines=cart.map((x,i)=>
+   `${i+1}. ${x.name} × ${x.qty||1}${x.choice?" ("+x.choice+")":""}${x.addons.length?" + "+x.addons.join(", "):""} - RM${itemTotal(x).toFixed(2)}`
+  ).join("\n");
+
+  const msg=`Assalamualaikum Acik Iz, saya nak buat pesanan:
+Nama: ${customerName}
+Telefon: ${finalPhone}
+Jenis pesanan: ${orderType}${orderType==="Delivery"?"\nAlamat: "+address:""}
+${lines}
+Jumlah asal: RM${Number(data.subtotal).toFixed(2)}
+${Number(data.discount)>0?"Kod promosi: "+promoCode+"\nDiskaun: -RM"+Number(data.discount).toFixed(2)+"\n":""}Jumlah perlu dibayar: RM${Number(data.total).toFixed(2)}${note?"\nNota: "+note:""}`;
+
   button.textContent="Pesanan disimpan!";
+
   alert("Pesanan berjaya direkodkan dalam Kedai. WhatsApp akan dibuka sekarang.");
 
   const whatsappNumber="60122854147";
   location.href=`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
 
  }catch(error){
-  console.error(error);
-  alert("Ralat sambungan. Pesanan belum disimpan.\n"+error.message);
+  console.error("Ralat simpan pesanan:",error);
+
+  alert("Pesanan belum berjaya disimpan.\n"+error.message+"\nSila cuba sekali lagi.");
+
   button.disabled=false;
   button.textContent="Hantar pesanan melalui WhatsApp";
  }
