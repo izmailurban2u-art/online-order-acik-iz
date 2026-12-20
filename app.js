@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
@@ -178,23 +179,38 @@ function updateStoreStatusUI(){
  if(!notice&&menu&&menu.parentNode){
   notice=document.createElement("div");
   notice.id="storeStatusNotice";
-  notice.style.cssText="padding:12px;margin:12px 0;border-radius:10px;font-weight:bold;text-align:center;";
+  notice.style.cssText="padding:12px;margin:12px 0;border-radius:10px;text-align:center;line-height:1.6;";
+
+  notice.innerHTML=`
+   <div id="storeStatusMessage" style="font-weight:bold;"></div>
+   <div style="margin-top:12px;padding-top:10px;border-top:1px solid #0002;font-size:13px;">
+    <strong>🕒 Waktu Operasi</strong><br>
+    Isnin – Jumaat: 7:30 malam – 12:30 pagi<br>
+    Sabtu: 7:30 malam – 1:00 pagi<br>
+    Ahad: Tutup
+   </div>
+  `;
+
   menu.parentNode.insertBefore(notice,menu);
  }
 
  if(notice){
-  if(!storeStatusLoaded){
-   notice.textContent="Sedang menyemak waktu operasi...";
-   notice.style.background="#eeeeee";
-   notice.style.color="#333333";
-  }else if(storeIsOpen){
-   notice.textContent="Kedai sedang dibuka. Pesanan diterima seperti biasa.";
-   notice.style.background="#e3f5e5";
-   notice.style.color="#176b2c";
-  }else{
-   notice.textContent=storeStatusMessage||"Maaf, kedai sedang tutup. Pesanan belum boleh dibuat.";
-   notice.style.background="#fde8e8";
-   notice.style.color="#a51d1d";
+  const message=notice.querySelector("#storeStatusMessage");
+
+  if(message){
+   if(!storeStatusLoaded){
+    message.textContent="Sedang menyemak waktu operasi...";
+    notice.style.background="#eeeeee";
+    notice.style.color="#333333";
+   }else if(storeIsOpen){
+    message.textContent="Kedai sedang dibuka. Pesanan diterima seperti biasa.";
+    notice.style.background="#e3f5e5";
+    notice.style.color="#176b2c";
+   }else{
+    message.textContent=storeStatusMessage||"Maaf, kedai sedang tutup. Pesanan belum boleh dibuat.";
+    notice.style.background="#fde8e8";
+    notice.style.color="#a51d1d";
+   }
   }
  }
 
@@ -488,7 +504,6 @@ async function checkout(){
   return;
  }
 
- // SEMAKAN WAJIB NOMBOR TELEFON
  if(!validateCustomerPhone()){
   button.disabled=false;
   button.textContent="Hantar pesanan melalui WhatsApp";
@@ -531,7 +546,6 @@ Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
    return;
   }
 
-  // Semak sekali lagi telefon sebelum rekod dimasukkan
   if(!validateCustomerPhone()){
    button.disabled=false;
    button.textContent="Hantar pesanan melalui WhatsApp";
