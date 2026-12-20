@@ -31,8 +31,12 @@ button{border:0;border-radius:9px;padding:10px 14px;background:var(--red);color:
 .add{margin-top:8px}
 .cart{background:#171717;color:white;padding:15px;border-radius:12px;margin:22px 0}
 .cart h2{color:var(--yellow);border-color:var(--yellow);margin-top:0}
-.cartrow{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #444;font-size:14px}
+.cartrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #444;font-size:14px}
 .cart button{background:var(--yellow);color:#171717;margin-top:12px;width:100%}
+.cartrow button{width:auto;margin-top:0;padding:7px 12px;flex-shrink:0}
+.cartrow span:first-child{min-width:0}
+.cartrow span:last-child{white-space:nowrap}
+.cartrow span:first-child span{width:auto}
 .small{font-size:12px;color:#bbb}
 .qty{display:flex;align-items:center;gap:8px}
 .qty button{padding:4px 9px}
@@ -90,6 +94,6 @@ style="width:100%;padding:10px;margin-top:10px">
 <footer>Acik Iz Char Kuetiau · Sistem Pesanan Online</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
