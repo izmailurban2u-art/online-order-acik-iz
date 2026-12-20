@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
@@ -65,8 +64,71 @@ const addonPrices = {
  "Cili Jeruk":0
 };
 
+// Kawalan menu utama
+const menuControlKeys = {
+ "Char Kosong-Kosong":"menu-char-kosong",
+ "Char Budget":"menu-char-budget",
+ "Char Banjir":"menu-char-banjir",
+ "Char Banjir Kilat":"menu-char-kilat",
+ "Char Budget Cunn":"menu-char-cunn",
+ "Char Gempa":"menu-char-gempa",
+ "Char Kemarau":"menu-kemarau",
+ "Char Konflik":"menu-konflik",
+ "Char KeBenaran":"menu-kebenaran",
+ "Tora-Tora Single Set":"menu-tora-single",
+ "Tora-Tora Double Set":"menu-tora-double",
+ "Manpuku Set":"menu-manpuku",
+ "Pipi Zola Chicken Roll (Mesra Kanak2)":"menu-pipi-zola",
+ "Papa Zola Spicy Sardine Roll":"menu-papa-zola",
+ "Nachos":"menu-nachos",
+ "Udang Spicy":"menu-udang-spicy",
+ "Telur Mata":"menu-telur-mata",
+ "Telur Dadar":"menu-telur-dadar",
+ "Udang Extra":"menu-udang-extra",
+ "Kerang Extra":"menu-kerang-extra",
+ "Kuetiau Extra":"menu-kuetiau-extra",
+ "Kiwami Saigo":"menu-kiwami-saigo"
+};
+
+// Kawalan pilihan tambahan
+const addonControlKeys = {
+ "Extra Kuetiau":"addon-extra-kuetiau",
+ "Extra Udang":"addon-extra-udang",
+ "Extra Kerang":"addon-extra-kerang",
+ "Telur Mata":"addon-telur-mata",
+ "Telur Dadar":"addon-telur-dadar",
+ "Cili Jeruk":"addon-cili-jeruk"
+};
+
+// Kawalan pilihan wajib
+const choiceControlKeys = {
+ "Char Budget":{
+  "Udang":"choice-budget-udang",
+  "Kerang":"choice-budget-kerang"
+ },
+ "Tora-Tora Single Set":{
+  "Ayam":"choice-tora-single-ayam",
+  "Daging":"choice-tora-single-daging"
+ },
+ "Tora-Tora Double Set":{
+  "Ayam":"choice-tora-double-ayam",
+  "Daging":"choice-tora-double-daging"
+ },
+ "Manpuku Set":{
+  "Daging Black Pepper":"choice-manpuku-daging",
+  "Ayam Cayenne":"choice-manpuku-ayam"
+ },
+ "Kiwami Saigo":{
+  "Kiwami Banjir":"choice-kiwami-banjir",
+  "Kiwami Goreng":"choice-kiwami-goreng"
+ }
+};
+
 let cart=[];
 let menuQty={};
+let menuControlStatus={};
+let menuControlsLoaded=false;
+let menuControlError=null;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({
  "&":"&amp;",
@@ -76,78 +138,224 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({
  "'":"&#39;"
 }[c]));
 
+function isControlOn(key){
+ if(!key) return true;
+ if(!(key in menuControlStatus)) return true;
+ return menuControlStatus[key]===true;
+}
+
 function itemTotal(x){
  return (x.price+x.addons.reduce((s,a)=>s+(addonPrices[a]||0),0))*(x.qty||1);
 }
 
-function renderMenu(){
+// Simpan pilihan pelanggan sebelum menu dikemas kini
+function captureMenuState(){
+ const state={choices:{},addons:{},quantities:{}};
+
+ menuData.forEach(([cat,items],c)=>{
+  items.forEach((it,i)=>{
+   const key=`${c}-${i}`;
+   const select=document.getElementById(`choice-${key}`);
+
+   if(select) state.choices[key]=select.value;
+
+   state.addons[key]=[
+    ...document.querySelectorAll(`[data-add="${key}"]:checked`)
+   ].map(x=>x.value);
+
+   state.quantities[key]=menuQty[key]||1;
+  });
+ });
+
+ return state;
+}
+
+function getAvailableChoices(name,choice){
+ if(!choice) return [];
+
+ const keys=choiceControlKeys[name]||{};
+
+ return choice.split(" atau ").filter(option=>{
+  const controlKey=keys[option];
+  return isControlOn(controlKey);
+ });
+}
+
+function renderMenu(savedState={}){
  const root=document.getElementById('menu');
  root.innerHTML='';
 
- menuData.forEach(([cat,items],c)=>{
-  const sec=document.createElement('section');
-  sec.innerHTML=`<h2>${cat}</h2>`;
+ if(!menuControlsLoaded){
+  root.textContent=menuControlError
+   ?"Menu tidak dapat dimuat. Sila refresh halaman."
+   :"Sedang memuatkan menu...";
+  return;
+ }
 
-  items.forEach((it,i)=>{
+ menuData.forEach(([cat,items],c)=>{
+  const availableItems=items
+   .map((it,i)=>({it,i}))
+   .filter(({it})=>isControlOn(menuControlKeys[it[0]]));
+
+  if(!availableItems.length) return;
+
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2>${esc(cat)}</h2>`;
+
+  availableItems.forEach(({it,i})=>{
    const [name,price,desc,choice,addons]=it;
+   const key=`${c}-${i}`;
+
+   const availableChoices=getAvailableChoices(name,choice);
+   const noChoiceAvailable=!!choice&&!availableChoices.length;
 
    let html=`<div class="item">
-   ${menuImages[name]?`<img src="${menuImages[name]}" alt="${name}" style="width:100%;height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;">`:''}
+   ${menuImages[name]?`<img src="${menuImages[name]}" alt="${esc(name)}" style="width:100%;height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;">`:''}
    <div class="itemtop">
-   <h3>${name}</h3>
+   <h3>${esc(name)}</h3>
    <span class="price">RM${price.toFixed(2)}</span>
    </div>
-   ${desc?`<p class="desc">${desc}</p>`:''}`;
+   ${desc?`<p class="desc">${esc(desc)}</p>`:''}`;
 
    if(choice){
     html+=`<label>Pilihan wajib</label>
-    <select id="choice-${c}-${i}">
-    <option value="">Pilih satu</option>
-    ${choice.split(" atau ").map(x=>`<option>${x}</option>`).join('')}
+    <select id="choice-${key}" ${noChoiceAvailable?'disabled':''}>
+    <option value="">${noChoiceAvailable?'Tiada pilihan tersedia':'Pilih satu'}</option>
+    ${availableChoices.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}
     </select>`;
+
+    if(noChoiceAvailable){
+     html+=`<p class="desc">Pilihan buat masa ini tidak tersedia.</p>`;
+    }
    }
 
-   if(addons?.length){
+   const availableAddons=(addons||[]).filter(a=>
+    isControlOn(addonControlKeys[a])
+   );
+
+   if(availableAddons.length){
     html+=`<label>Pilihan tambahan</label><div class="opts">
-    ${addons.map(a=>`<label><input type="checkbox" value="${a}" data-add="${c}-${i}"> ${a}${a==="Cili Jeruk"?" (Percuma)":""}</label>`).join('')}
+    ${availableAddons.map(a=>`<label><input type="checkbox" value="${esc(a)}" data-add="${key}"> ${esc(a)}${a==="Cili Jeruk"?" (Percuma)":""}</label>`).join('')}
     </div>`;
    }
 
    html+=`<div class="qty" style="margin-top:12px">
    <button onclick="changeQty(${c},${i},-1)">−</button>
-   <span id="qty-${c}-${i}">1</span>
+   <span id="qty-${key}">${savedState.quantities?.[key]||menuQty[key]||1}</span>
    <button onclick="changeQty(${c},${i},1)">+</button>
-   <button class="add" onclick="addItem(${c},${i})">Tambah ke troli</button>
+   <button class="add" id="add-${key}" onclick="addItem(${c},${i})" ${noChoiceAvailable?'disabled':''}>Tambah ke troli</button>
    </div></div>`;
 
    sec.insertAdjacentHTML('beforeend',html);
+
+   const select=document.getElementById(`choice-${key}`);
+   if(select&&savedState.choices?.[key]){
+    if(availableChoices.includes(savedState.choices[key])){
+     select.value=savedState.choices[key];
+    }
+   }
+
+   const savedAddons=savedState.addons?.[key]||[];
+   document.querySelectorAll(`[data-add="${key}"]`).forEach(box=>{
+    box.checked=savedAddons.includes(box.value);
+   });
+
+   menuQty[key]=savedState.quantities?.[key]||menuQty[key]||1;
   });
 
   root.appendChild(sec);
  });
 }
 
+// Ambil status ON/OFF daripada Supabase
+async function refreshMenuControls(){
+ try{
+  const {data,error}=await db
+   .from("menu_controls")
+   .select("item_key,is_available");
+
+  if(error) throw error;
+
+  const newStatus={};
+
+  (data||[]).forEach(item=>{
+   newStatus[item.item_key]=item.is_available===true;
+  });
+
+  const changed=JSON.stringify(newStatus)!==JSON.stringify(menuControlStatus);
+
+  if(changed||!menuControlsLoaded){
+   const savedState=captureMenuState();
+
+   menuControlStatus=newStatus;
+   menuControlsLoaded=true;
+   menuControlError=null;
+
+   renderMenu(savedState);
+  }
+
+ }catch(error){
+  console.error("Ralat mendapatkan kawalan menu:",error);
+
+  menuControlError=error.message;
+
+  if(!menuControlsLoaded){
+   renderMenu();
+  }
+ }
+}
+
 function changeQty(c,i,delta){
  const key=`${c}-${i}`;
  menuQty[key]=Math.max(1,(menuQty[key]||1)+delta);
- document.getElementById(`qty-${key}`).textContent=menuQty[key];
+
+ const qty=document.getElementById(`qty-${key}`);
+ if(qty) qty.textContent=menuQty[key];
 }
 
 function addItem(c,i){
+ if(!menuControlsLoaded){
+  alert("Menu sedang dimuatkan. Sila cuba sebentar lagi.");
+  return;
+ }
+
  const [,items]=menuData[c];
  const it=items[i];
+
  const name=it[0];
  const price=it[1];
  const choice=it[3];
 
- const select=document.getElementById(`choice-${c}-${i}`);
+ const menuKey=menuControlKeys[name];
 
- if(choice&&!select.value){
-  alert("Sila pilih "+choice+".");
+ if(!isControlOn(menuKey)){
+  alert("Maaf, menu ini sudah tidak tersedia.");
+  refreshMenuControls();
   return;
  }
 
- const selected=[...document.querySelectorAll(`[data-add="${c}-${i}"]:checked`)].map(x=>x.value);
+ const select=document.getElementById(`choice-${c}-${i}`);
+
+ if(choice){
+  const availableChoices=getAvailableChoices(name,choice);
+
+  if(!availableChoices.length){
+   alert("Maaf, semua pilihan untuk menu ini tidak tersedia.");
+   return;
+  }
+
+  if(!select||!select.value||!availableChoices.includes(select.value)){
+   alert("Sila pilih "+choice+".");
+   return;
+  }
+ }
+
+ const selected=[
+  ...document.querySelectorAll(`[data-add="${c}-${i}"]:checked`)
+ ]
+ .map(x=>x.value)
+ .filter(a=>isControlOn(addonControlKeys[a]));
+
  const qty=menuQty[`${c}-${i}`]||1;
 
  cart.push({
@@ -155,11 +363,14 @@ function addItem(c,i){
   price,
   choice:select?.value||"",
   addons:selected,
-  qty
+  qty,
+  controlKey:menuKey
  });
 
  menuQty[`${c}-${i}`]=1;
- document.getElementById(`qty-${c}-${i}`).textContent="1";
+
+ const qtyDisplay=document.getElementById(`qty-${c}-${i}`);
+ if(qtyDisplay) qtyDisplay.textContent="1";
 
  renderCart();
 }
@@ -195,6 +406,16 @@ function removeItem(i){
 async function checkout(){
  if(!cart.length){
   alert("Troli masih kosong.");
+  return;
+ }
+
+ // Pastikan menu dalam troli masih ON
+ const unavailable=cart.filter(x=>
+  x.controlKey&&!isControlOn(x.controlKey)
+ );
+
+ if(unavailable.length){
+  alert("Maaf, "+unavailable.map(x=>x.name).join(", ")+" sudah tidak tersedia. Sila buang menu tersebut daripada troli.");
   return;
  }
 
@@ -250,7 +471,7 @@ Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
    total_amount:total,
    notes:note,
    status:"Baru"
-});
+  });
 
   if(error){
    console.error("Ralat simpan pesanan:",error);
@@ -274,8 +495,19 @@ Jumlah pesanan: RM${total.toFixed(2)}${note?"\nNota: "+note:""}`;
  }
 }
 
-renderMenu();
+// Muatkan kawalan sebelum paparkan menu
 renderCart();
+refreshMenuControls();
+
+// Semak perubahan status menu setiap 15 saat
+setInterval(refreshMenuControls,15000);
+
+// Semak semula apabila pelanggan kembali ke halaman
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden){
+  refreshMenuControls();
+ }
+});
 
 if('serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js');
