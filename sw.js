@@ -1,4 +1,4 @@
-const CACHE='acik-iz-order-v4';
+const CACHE='acik-iz-order-v5';
 const FILES=['./','./index.html','./app.js','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',e=>{
