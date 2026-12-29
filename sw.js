@@ -1,4 +1,4 @@
-const CACHE='acik-iz-order-v6';
+const CACHE='acik-iz-order-v7';
 const FILES=['./','./index.html','./app.js','./chatbot.js','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',e=>{
