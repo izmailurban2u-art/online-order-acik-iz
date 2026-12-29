@@ -122,9 +122,9 @@
   normalBtn.addEventListener("click", () => setMode(false));
   preorderBtn.addEventListener("click", () => setMode(true));
   dateInput.min = klDate();
-  const maxDate = new Date(Date.now()+30*86400000);
-  dateInput.max = klDate(maxDate);
+  dateInput.max = klDate();
   dateInput.value = klDate();
+  dateInput.disabled = true;
   dateInput.addEventListener("change", refreshSlots);
   timeSelect.addEventListener("focus", refreshSlots);
   setMode(false);
