@@ -79,6 +79,7 @@
 
   function addPreorderAction(message) {
     const bubble = addBubble(message, "assistant");
+    history.push({role:"assistant",content:message});
     const button = document.createElement("button");
     button.type = "button";
     button.className = "acik-chat-cta";
@@ -105,13 +106,13 @@
         return String(start).slice(0,5) + "–" + String(end).slice(0,5);
       }).filter(Boolean);
       return label + ": " + (ranges.length ? ranges.join(", ") : "Tutup");
-    }).join("\\n");
+    }).join("\n");
   }
 
   function isPositivePreorderReply(question) {
     const lastAssistant = [...history].reverse().find(item => item.role === "assistant");
     if (!lastAssistant || !/pra[- ]?tempahan|pre[- ]?order/i.test(lastAssistant.content)) return false;
-    return /^(nak|ya|ye|yup|boleh|setuju|ok|okay|teruskan|buatkan|naklah|mahu)([.!\\s,?]|$)/i.test(question.trim());
+    return /^(saya nak|nak buat|boleh buatkan|nak|ya|ye|yup|boleh|setuju|ok|okay|teruskan|buatkan|naklah|mahu)([.!\\s,?]|$)/i.test(question.trim());
   }
 
   let welcomeShown = false;
