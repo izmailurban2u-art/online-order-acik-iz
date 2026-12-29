@@ -1,0 +1,100 @@
+(() => {
+  if (document.getElementById("acikIzChatToggle")) return;
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #acikIzChatToggle{position:fixed;right:16px;bottom:18px;z-index:90000;border:2px solid #ffd43b;border-radius:999px;padding:13px 17px;background:#c62828;color:#fff;font-weight:700;box-shadow:0 4px 16px #0004}
+    #acikIzChatPanel{position:fixed;right:12px;bottom:78px;z-index:90001;width:min(370px,calc(100vw - 24px));height:min(520px,calc(100dvh - 110px));background:#171717;color:#fff;border:2px solid #ffd43b;border-radius:16px;box-shadow:0 8px 30px #0005;display:none;overflow:hidden;flex-direction:column;font-family:Arial,sans-serif}
+    #acikIzChatHead{padding:13px;background:#c62828;border-bottom:2px solid #ffd43b;display:flex;justify-content:space-between;align-items:center}
+    #acikIzChatHead strong{color:#ffd43b}
+    #acikIzChatClose{background:transparent;color:#fff;padding:4px 8px;font-size:20px}
+    #acikIzChatMessages{padding:12px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:9px}
+    .acik-chat-bubble{max-width:88%;padding:9px 11px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45}
+    .acik-chat-bot{align-self:flex-start;background:#303030;color:#fff}
+    .acik-chat-user{align-self:flex-end;background:#ffd43b;color:#171717}
+    #acikIzChatForm{display:flex;gap:7px;padding:10px;border-top:1px solid #444}
+    #acikIzChatInput{min-width:0;flex:1;padding:11px;border-radius:9px;border:1px solid #777;font-size:14px}
+    #acikIzChatSend{padding:10px 13px;background:#ffd43b;color:#171717}
+    #acikIzChatSend:disabled{opacity:.55}
+    #acikIzChatHint{padding:0 12px 8px;color:#bbb;font-size:11px}
+  `;
+  document.head.appendChild(style);
+
+  const toggle = document.createElement("button");
+  toggle.id = "acikIzChatToggle";
+  toggle.type = "button";
+  toggle.textContent = "💬 Tanya Acik Iz";
+
+  const panel = document.createElement("section");
+  panel.id = "acikIzChatPanel";
+  panel.setAttribute("aria-label", "Chatbot Acik Iz");
+  panel.innerHTML = `
+    <div id="acikIzChatHead"><strong>🤖 Pembantu Acik Iz</strong><button id="acikIzChatClose" type="button" aria-label="Tutup">×</button></div>
+    <div id="acikIzChatMessages" aria-live="polite"></div>
+    <div id="acikIzChatHint">Info menu, harga, add-on dan promosi.</div>
+    <form id="acikIzChatForm">
+      <input id="acikIzChatInput" type="text" maxlength="1200" placeholder="Tulis soalan..." autocomplete="off" required>
+      <button id="acikIzChatSend" type="submit">Hantar</button>
+    </form>
+  `;
+  document.body.append(toggle, panel);
+
+  const messagesBox = panel.querySelector("#acikIzChatMessages");
+  const form = panel.querySelector("#acikIzChatForm");
+  const input = panel.querySelector("#acikIzChatInput");
+  const send = panel.querySelector("#acikIzChatSend");
+  const history = [];
+
+  function addBubble(text, who) {
+    const bubble = document.createElement("div");
+    bubble.className = "acik-chat-bubble " + (who === "user" ? "acik-chat-user" : "acik-chat-bot");
+    bubble.textContent = text;
+    messagesBox.appendChild(bubble);
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+  }
+
+  addBubble("Hai! 😊 Nak tanya tentang menu, harga, add-on atau promosi Acik Iz?", "assistant");
+
+  toggle.addEventListener("click", () => {
+    panel.style.display = "flex";
+    toggle.style.display = "none";
+    input.focus();
+  });
+
+  panel.querySelector("#acikIzChatClose").addEventListener("click", () => {
+    panel.style.display = "none";
+    toggle.style.display = "block";
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (!question || send.disabled) return;
+
+    addBubble(question, "user");
+    history.push({ role: "user", content: question });
+    while (history.length > 10) history.shift();
+    input.value = "";
+    send.disabled = true;
+    send.textContent = "...";
+
+    try {
+      const { data, error } = await db.functions.invoke("acik-iz-chatbot", {
+        body: { messages: history }
+      });
+      if (error) throw error;
+      if (!data || typeof data.reply !== "string") throw new Error("Jawapan chatbot tidak sah.");
+      history.push({ role: "assistant", content: data.reply });
+      while (history.length > 10) history.shift();
+      addBubble(data.reply, "assistant");
+    } catch (error) {
+      console.error("Chatbot Acik Iz:", error);
+      addBubble("Maaf, chatbot tak dapat menjawab sekarang. Cuba lagi sebentar atau teruskan melalui checkout/WhatsApp.", "assistant");
+      if (history[history.length - 1]?.role === "user") history.pop();
+    } finally {
+      send.disabled = false;
+      send.textContent = "Hantar";
+      input.focus();
+    }
+  });
+})();
