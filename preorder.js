@@ -168,6 +168,10 @@
       });
       if (error) throw error;
       if (!data || data.success !== true) throw new Error("Pra-Tempahan tidak berjaya disimpan.");
+      // Hantar notifikasi pemilik melalui Edge Function; kegagalan notifikasi tidak membatalkan tempahan.
+      if (typeof window.notifyPreorderWhatsApp === "function") {
+        await window.notifyPreorderWhatsApp(data.order_no);
+      }
       const lines = cart.map((item,i) =>
         (i+1)+". "+item.name+" × "+(item.qty||1)+(item.choice?" ("+item.choice+")":"")+
         (item.addons.length?" + "+item.addons.join(", "):"")+" - RM"+itemTotal(item).toFixed(2)
