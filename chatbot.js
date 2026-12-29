@@ -39,6 +39,7 @@
       <button class="acik-chat-option" type="button" data-question="Boss nak tanya menu dan harga">🍜 Boss Nak Tanya Menu &amp; Harga</button>
       <button class="acik-chat-option" type="button" data-question="Boss nak tanya promosi">🎁 Boss Nak Tanya Promosi</button>
       <button class="acik-chat-option" type="button" data-question="Boss nak tanya waktu operasi">🕒 Boss Nak Tanya Waktu Operasi</button>
+      <button class="acik-chat-option" type="button" data-question="Boss nak buat Pra-Tempahan untuk pickup malam ini. Boleh tunjuk cara dan slot yang tersedia?">📦 Boss Nak Buat Pra-Tempahan</button>
     </div>
     <div id="acikIzChatHint">Pilih soalan di atas atau taip pertanyaan Boss.</div>
     <form id="acikIzChatForm">
