@@ -15,6 +15,7 @@
     #acikIzChatOptions{display:grid;grid-template-columns:1fr;gap:7px;padding:10px 12px;border-top:1px solid #444}
     .acik-chat-option{width:100%;text-align:left;padding:10px 12px;border:1px solid #ffd43b;border-radius:9px;background:#292929;color:#fff;font-size:13px;font-weight:700}
     .acik-chat-option:active{background:#4a3d12}
+    .acik-chat-cta{display:block;width:100%;margin-top:8px;padding:11px 12px;border:2px solid #ffd43b;border-radius:10px;background:#c62828;color:#fff;font-size:14px;font-weight:700;text-align:center}
     #acikIzChatForm{display:flex;gap:7px;padding:10px;border-top:1px solid #444}
     #acikIzChatInput{min-width:0;flex:1;padding:11px;border-radius:9px;border:1px solid #777;font-size:14px}
     #acikIzChatSend{padding:10px 13px;background:#ffd43b;color:#171717}
@@ -39,7 +40,6 @@
       <button class="acik-chat-option" type="button" data-question="Boss nak tanya menu dan harga">🍜 Boss Nak Tanya Menu &amp; Harga</button>
       <button class="acik-chat-option" type="button" data-question="Boss nak tanya promosi">🎁 Boss Nak Tanya Promosi</button>
       <button class="acik-chat-option" type="button" data-question="Boss nak tanya waktu operasi">🕒 Boss Nak Tanya Waktu Operasi</button>
-      <button class="acik-chat-option" type="button" data-question="Boss nak buat Pra-Tempahan untuk pickup malam ini. Boleh tunjuk cara dan slot yang tersedia?">📦 Boss Nak Buat Pra-Tempahan</button>
     </div>
     <div id="acikIzChatHint">Pilih soalan di atas atau taip pertanyaan Boss.</div>
     <form id="acikIzChatForm">
@@ -61,6 +61,58 @@
     bubble.textContent = text;
     messagesBox.appendChild(bubble);
     messagesBox.scrollTop = messagesBox.scrollHeight;
+    return bubble;
+  }
+
+  function openPreorderForm() {
+    const preorderButton = document.getElementById("preorderMode");
+    const preorderPanel = document.getElementById("preorderModule");
+    if (!preorderButton || !preorderPanel) {
+      addBubble("Maaf Boss, borang Pra-Tempahan belum dapat dibuka. Sila refresh halaman Order dan cuba lagi.", "assistant");
+      return;
+    }
+    panel.style.display = "none";
+    toggle.style.display = "block";
+    preorderButton.click();
+    preorderPanel.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+
+  function addPreorderAction(message) {
+    const bubble = addBubble(message, "assistant");
+    history.push({role:"assistant",content:message});
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "acik-chat-cta";
+    button.textContent = "📦 Buka Borang Pra-Tempahan";
+    button.addEventListener("click", openPreorderForm);
+    bubble.appendChild(button);
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+  }
+
+  function formatOperatingHours(settings) {
+    const hours = settings?.operating_hours;
+    if (!hours || typeof hours !== "object") return "";
+    const days = [
+      ["monday","Isnin"],["tuesday","Selasa"],["wednesday","Rabu"],
+      ["thursday","Khamis"],["friday","Jumaat"],["saturday","Sabtu"],["sunday","Ahad"]
+    ];
+    return days.map(([key,label]) => {
+      const slots = hours[key];
+      if (!Array.isArray(slots) || !slots.length) return label + ": Tutup";
+      const ranges = slots.map(slot => {
+        const start = slot.open || slot.start || slot.from;
+        const end = slot.close || slot.end || slot.to;
+        if (!start || !end) return "";
+        return String(start).slice(0,5) + "–" + String(end).slice(0,5);
+      }).filter(Boolean);
+      return label + ": " + (ranges.length ? ranges.join(", ") : "Tutup");
+    }).join("\n");
+  }
+
+  function isPositivePreorderReply(question) {
+    const lastAssistant = [...history].reverse().find(item => item.role === "assistant");
+    if (!lastAssistant || !/pra[- ]?tempahan|pre[- ]?order/i.test(lastAssistant.content)) return false;
+    return /^(saya nak|nak buat|boleh buatkan|nak|ya|ye|yup|boleh|setuju|ok|okay|teruskan|buatkan|naklah|mahu)([.!\s,?]|$)/i.test(question.trim());
   }
 
   let welcomeShown = false;
@@ -68,7 +120,9 @@
     if (welcomeShown) return;
     welcomeShown = true;
     try {
-      const {data} = await db.from("store_settings").select("operating_hours,special_close,special_close_message").eq("id",1).maybeSingle();
+      const {data,error} = await db.from("store_settings")
+        .select("operating_hours,special_close,special_close_message").eq("id",1).maybeSingle();
+      if (error) throw error;
       const parts = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kuala_Lumpur",weekday:"long",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
       const values = Object.fromEntries(parts.map(part=>[part.type,part.value]));
       const day = String(values.weekday||"").toLowerCase();
@@ -76,14 +130,29 @@
       const slots = data?.operating_hours?.[day] || [];
       const open = !data?.special_close && Array.isArray(slots) && slots.some(slot=>{
         const toMin=value=>{if(!value)return null;const p=String(value).split(":").map(Number);return p.length>=2?p[0]*60+p[1]:null;};
-        const start=toMin(slot.open),end=toMin(slot.close);
-        return start!==null&&end!==null&&minutes>=start&&(minutes<=end||end===1439);
+        const start=toMin(slot.open || slot.start || slot.from);
+        const end=toMin(slot.close || slot.end || slot.to);
+        if(start===null||end===null)return false;
+        return end < start ? minutes>=start || minutes<=end : minutes>=start && minutes<=end;
       });
-      if (!open) addBubble("Maaf Boss, kedai belum buka lagi. Boss masih boleh semak slot Pra-Tempahan untuk pickup malam nanti.", "assistant");
+      if (!open) {
+        const schedule = formatOperatingHours(data);
+        const special = data?.special_close
+          ? "\n" + (data.special_close_message || "Kedai ditutup khas buat masa ini.")
+          : "";
+        addPreorderAction(
+          "Maaf Boss, kedai sedang tutup.\n\nWaktu operasi Acik Iz:\n" +
+          (schedule || "Sila rujuk waktu operasi yang dipaparkan pada halaman Order.") +
+          special +
+          "\n\nBoss boleh buat Pra-Tempahan untuk pickup. Tekan butang di bawah dan pilih menu serta slot pickup yang tersedia."
+        );
+      } else {
+        addBubble("Hai Boss! 😊 Selamat datang. Nak AcikBot bantu apa?", "assistant");
+      }
     } catch (error) {
       console.warn("Status kedai AcikBot:", error);
+      addBubble("Hai Boss! 😊 Nak AcikBot bantu apa?", "assistant");
     }
-    addBubble("Hai Boss! 😊 Nak AcikBot bantu apa?", "assistant");
   }
 
   toggle.addEventListener("click", () => {
@@ -100,6 +169,12 @@
   async function askBot(question) {
     if (!question || send.disabled) return;
     addBubble(question, "user");
+    if (isPositivePreorderReply(question)) {
+      history.push({role:"user",content:question});
+      addPreorderAction("Boleh Boss! AcikBot bawa Boss terus ke borang Pra-Tempahan. Boss pilih menu, tarikh dan slot pickup yang tersedia.");
+      input.value = "";
+      return;
+    }
     history.push({ role: "user", content: question });
     while (history.length > 10) history.shift();
     input.value = "";
