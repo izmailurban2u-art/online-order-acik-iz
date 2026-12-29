@@ -112,7 +112,7 @@
   function isPositivePreorderReply(question) {
     const lastAssistant = [...history].reverse().find(item => item.role === "assistant");
     if (!lastAssistant || !/pra[- ]?tempahan|pre[- ]?order/i.test(lastAssistant.content)) return false;
-    return /^(saya nak|nak buat|boleh buatkan|nak|ya|ye|yup|boleh|setuju|ok|okay|teruskan|buatkan|naklah|mahu)([.!\\s,?]|$)/i.test(question.trim());
+    return /^(saya nak|nak buat|boleh buatkan|nak|ya|ye|yup|boleh|setuju|ok|okay|teruskan|buatkan|naklah|mahu)([.!\s,?]|$)/i.test(question.trim());
   }
 
   let welcomeShown = false;
@@ -138,13 +138,13 @@
       if (!open) {
         const schedule = formatOperatingHours(data);
         const special = data?.special_close
-          ? "\\n" + (data.special_close_message || "Kedai ditutup khas buat masa ini.")
+          ? "\n" + (data.special_close_message || "Kedai ditutup khas buat masa ini.")
           : "";
         addPreorderAction(
-          "Maaf Boss, kedai sedang tutup.\\n\\nWaktu operasi Acik Iz:\\n" +
+          "Maaf Boss, kedai sedang tutup.\n\nWaktu operasi Acik Iz:\n" +
           (schedule || "Sila rujuk waktu operasi yang dipaparkan pada halaman Order.") +
           special +
-          "\\n\\nBoss boleh buat Pra-Tempahan untuk pickup. Tekan butang di bawah dan pilih menu serta slot pickup yang tersedia."
+          "\n\nBoss boleh buat Pra-Tempahan untuk pickup. Tekan butang di bawah dan pilih menu serta slot pickup yang tersedia."
         );
       } else {
         addBubble("Hai Boss! 😊 Selamat datang. Nak AcikBot bantu apa?", "assistant");
