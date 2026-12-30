@@ -137,10 +137,10 @@
       };
       const type = String(order.order_type || "").toLowerCase().includes("delivery") ? "Delivery" : "Pickup";
       addBubble(
-        "📦 Status pesanan Boss\\n" +
-        "No. Resit: #" + order.order_no + "\\n" +
-        "Jenis: " + type + "\\n" +
-        "Status: " + (labels[status] || status) + "\\n\\n" +
+        "📦 Status pesanan Boss\n" +
+        "No. Resit: #" + order.order_no + "\n" +
+        "Jenis: " + type + "\n" +
+        "Status: " + (labels[status] || status) + "\n\n" +
         (status === "SELESAI" ? "Terima kasih Boss! ❤️" : "Untuk semak perkembangan terbaru, taip nombor resit ini semula."),
         "assistant"
       );
@@ -208,15 +208,34 @@
     const receiptDigits = question.replace(/\D/g, "");
     const asksTracking = /semak.*status|status.*order|jejak.*order|track.*order/i.test(question);
 
+    const quickOtherTopic = /nak tanya menu|nak tanya promosi|nak tanya waktu operasi/i.test(question);
+    const cancelTracking = /^(batal|cancel|keluar)$/i.test(question.trim());
+
+    if (awaitingTrackingNumber && (cancelTracking || quickOtherTopic)) {
+      awaitingTrackingNumber = false;
+      if (cancelTracking) {
+        addBubble("Baik Boss, semakan dibatalkan. Boss boleh pilih soalan lain.", "assistant");
+        input.value = "";
+        return;
+      }
+    }
+
     if (awaitingTrackingNumber) {
-      if (receiptDigits.length !== 12) {
+      const exactReceipt = question.trim().replace(/[ #\s-]/g, "");
+      if (!/^\d{12}$/.test(exactReceipt)) {
         addBubble("Boss, masukkan nombor resit 12 digit sahaja ya. Contoh: 123456789012.", "assistant");
         input.value = "";
         return;
       }
       awaitingTrackingNumber = false;
       input.value = "";
-      await replyWithOrderStatus(receiptDigits);
+      await replyWithOrderStatus(exactReceipt);
+      return;
+    }
+
+    if (/^[#\s-]*\d{12}[#\s-]*$/.test(question.trim())) {
+      input.value = "";
+      await replyWithOrderStatus(question.replace(/\D/g, ""));
       return;
     }
 
@@ -252,12 +271,20 @@
       });
       if (error) throw error;
       if (!data || typeof data.reply !== "string") throw new Error("Jawapan chatbot tidak sah.");
-      history.push({ role: "assistant", content: data.reply });
+      const reply = String(data.reply).trim().slice(0, 1200);
+      if (!reply) throw new Error("Jawapan chatbot kosong.");
+      history.push({ role: "assistant", content: reply });
       while (history.length > 10) history.shift();
-      addBubble(data.reply, "assistant");
+      addBubble(reply, "assistant");
     } catch (error) {
       console.error("Chatbot Acik Iz:", error);
-      addBubble("Maaf Boss, AcikBot tak dapat menjawab sekarang. Cuba lagi sebentar atau teruskan melalui aplikasi Order.", "assistant");
+      const status = error?.context?.status;
+      addBubble(
+        status === 429
+          ? "Had penggunaan AcikBot telah dicapai. Cuba semula sebentar lagi ya Boss."
+          : "Maaf Boss, AcikBot tak dapat menjawab sekarang. Cuba lagi sebentar atau teruskan melalui aplikasi Order.",
+        "assistant"
+      );
       if (history[history.length - 1]?.role === "user") history.pop();
     } finally {
       send.disabled = false;
