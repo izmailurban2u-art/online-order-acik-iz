@@ -34,6 +34,8 @@
   const preorderBtn = box.querySelector("#preorderMode");
   let isPreorder = false;
   let storeSettings = null;
+  window.__acikIzPreorderMode = false;
+  window.__acikIzPreorderAllowed = false;
 
   function klDate(value = new Date()) {
     return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kuala_Lumpur",year:"numeric",month:"2-digit",day:"2-digit"}).format(value);
@@ -99,14 +101,20 @@
       .select("operating_hours,special_close,special_close_message").eq("id",1).maybeSingle();
     if (error || !data) {
       storeSettings = null;
+      window.__acikIzPreorderAllowed = false;
       hint.textContent = "Gagal menyemak waktu operasi. Cuba lagi.";
+      if (typeof updateStoreStatusUI === "function") updateStoreStatusUI();
       return;
     }
     storeSettings = data;
+    window.__acikIzPreorderAllowed = data.special_close !== true;
     refreshSlots();
+    if (typeof updateStoreStatusUI === "function") updateStoreStatusUI();
   }
   function setMode(preorder) {
     isPreorder = preorder;
+    window.__acikIzPreorderMode = preorder;
+    if (!preorder) window.__acikIzPreorderAllowed = false;
     fields.hidden = !preorder;
     normalBtn.style.background = preorder ? "#555" : "#c62828";
     preorderBtn.style.background = preorder ? "#c62828" : "#555";
@@ -117,6 +125,7 @@
     if (typeLabel && typeLabel.tagName === "LABEL") typeLabel.style.display = preorder ? "none" : "";
     address.style.display = preorder ? "none" : "";
     checkoutButton.textContent = preorder ? "Hantar Pra-Tempahan melalui WhatsApp" : "Hantar pesanan melalui WhatsApp";
+    if (typeof updateStoreStatusUI === "function") updateStoreStatusUI();
     if (preorder) loadSettings();
   }
   normalBtn.addEventListener("click", () => setMode(false));
