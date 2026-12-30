@@ -221,8 +221,8 @@
     }
 
     if (awaitingTrackingNumber) {
-      const exactReceipt = question.trim().replace(/[#\\s-]/g, "");
-      if (!/^\\d{12}$/.test(exactReceipt)) {
+      const exactReceipt = question.trim().replace(/[ #\s-]/g, "");
+      if (!/^\d{12}$/.test(exactReceipt)) {
         addBubble("Boss, masukkan nombor resit 12 digit sahaja ya. Contoh: 123456789012.", "assistant");
         input.value = "";
         return;
@@ -233,9 +233,9 @@
       return;
     }
 
-    if (/^[#\\s-]*\\d{12}[#\\s-]*$/.test(question.trim())) {
+    if (/^[#\s-]*\d{12}[#\s-]*$/.test(question.trim())) {
       input.value = "";
-      await replyWithOrderStatus(question.replace(/\\D/g, ""));
+      await replyWithOrderStatus(question.replace(/\D/g, ""));
       return;
     }
 
