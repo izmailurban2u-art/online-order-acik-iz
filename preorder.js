@@ -166,13 +166,15 @@
       }));
       const note = document.getElementById("orderNote").value.trim();
       const promoCode = document.getElementById("promoCode")?.value.trim().toUpperCase() || "";
+      const focPromoCode = document.getElementById("focPromoCode")?.value.trim().toUpperCase() || "";
       button.textContent = "Menyimpan Pra-Tempahan...";
       const {data,error} = await db.rpc("place_preorder_with_promo", {
         p_customer_name:customerName,
         p_customer_phone:customerPhone,
         p_order_items:orderItems,
         p_notes:note,
-        p_promo_code:promoCode||null,
+        p_discount_code:promoCode||null,
+        p_foc_code:focPromoCode||null,
         p_pickup_at:pickupAt.toISOString()
       });
       if (error) throw error;
@@ -184,7 +186,7 @@
       const receipt = "#"+String(data.order_no||"").padStart(3,"0");
       const message = "Assalamualaikum Acik Iz, saya nak buat PRA-TEMPAHAN.\nNo. Pesanan: "+receipt+
         "\nNama: "+customerName+"\nTelefon: "+customerPhone+"\nPickup: "+dateValue+" "+timeValue+
-        "\n"+lines+"\nJumlah: RM"+Number(data.total).toFixed(2)+(note?"\nNota: "+note:"");
+        "\n"+lines+(data.reward_item?"\n🎁 Item FOC: "+data.reward_item.name+(data.reward_item.choice?" ("+data.reward_item.choice+")":"")+" × "+data.reward_item.quantity+" - RM0.00":"")+(Number(data.discount)>0?"\nKod diskaun: "+(data.discount_code||promoCode)+"\nDiskaun: -RM"+Number(data.discount).toFixed(2):"")+(data.foc_code?"\nKod FOC: "+data.foc_code:"")+"\nJumlah asal: RM"+Number(data.subtotal).toFixed(2)+"\nJumlah: RM"+Number(data.total).toFixed(2)+(note?"\nNota: "+note:"");
       button.textContent = "Pra-Tempahan disimpan!";
       alert("Pra-Tempahan "+receipt+" berjaya direkodkan. WhatsApp akan dibuka sekarang.");
       location.href = "https://wa.me/60122854147?text="+encodeURIComponent(message);
