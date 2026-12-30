@@ -1,5 +1,5 @@
-const CACHE='acik-iz-order-v11';
-const FILES=['./','./index.html','./app.js','./chatbot.js','./preorder.js','./manifest.webmanifest','./icon.svg'];
+const CACHE='acik-iz-order-v12';
+const FILES=['./','./index.html','./core.js','./menu.js','./checkout.js','./tracking.js','./chatbot.js','./preorder.js','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',e=>{
  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));
