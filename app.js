@@ -1,7 +1,14 @@
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+    storageKey: "acikiz-order-auth"
+  }
+});
 
 const menuData = [
 ["Char Kuetiau Banjir",[
