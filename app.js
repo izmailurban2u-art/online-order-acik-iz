@@ -662,6 +662,7 @@ async function checkout(){
   ).join("\n");
 
   const msg=`Assalamualaikum Acik Iz, saya nak buat pesanan:
+No. Resit: #${data.order_no}
 Nama: ${customerName}
 Telefon: ${finalPhone}
 Jenis pesanan: ${orderType}${orderType==="Delivery"?"\nAlamat: "+address:""}
@@ -671,7 +672,7 @@ ${Number(data.discount)>0?"Kod promosi: "+promoCode+"\nDiskaun: -RM"+Number(data
 
   button.textContent="Pesanan disimpan!";
 
-  alert("Pesanan berjaya direkodkan dalam Kedai. WhatsApp akan dibuka sekarang.");
+  alert("Pesanan berjaya direkodkan!\nNombor resit anda: #"+data.order_no+"\nSimpan nombor ini untuk jejak order.");
 
   const whatsappNumber="60122854147";
   location.href=`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
@@ -725,10 +726,9 @@ if("serviceWorker" in navigator){
   <div style="max-width:420px;margin:0 auto;">
    <button type="button" id="trackClose" style="padding:10px 16px;">⬅ Kembali</button>
    <h2>📦 Jejak Order</h2>
-   <p>Masukkan nombor resit dan telefon yang digunakan semasa order.</p>
+   <p>Masukkan nombor resit sahaja untuk semak status pesanan.</p>
    <form id="trackForm">
     <input id="trackNo" type="text" placeholder="Nombor resit, contoh #023" required style="width:100%;padding:12px;margin-bottom:10px;box-sizing:border-box;">
-    <input id="trackPhone" type="tel" placeholder="Nombor telefon" required style="width:100%;padding:12px;margin-bottom:10px;box-sizing:border-box;">
     <button type="submit" id="trackSubmit" style="width:100%;padding:14px;">Semak Status</button>
    </form>
    <p id="trackMessage" style="font-weight:bold;"></p>
@@ -776,10 +776,10 @@ if("serviceWorker" in navigator){
   });
  }
 
- async function check(receipt,phone,mySession,found){
+ async function check(receipt,mySession,found){
   // Jimat data bila skrin tertutup
   if(found&&document.hidden){
-   timer=setTimeout(()=>check(receipt,phone,mySession,true),15000);
+   timer=setTimeout(()=>check(receipt,mySession,true),15000);
    return;
   }
 
@@ -787,7 +787,7 @@ if("serviceWorker" in navigator){
   let failed=false;
 
   try{
-   const {data,error}=await db.rpc("track_order",{p_order_no:receipt,p_phone:phone});
+   const {data,error}=await db.rpc("track_order",{p_order_no:receipt});
    if(error) throw error;
    order=data&&data[0]?data[0]:null;
   }catch(error){
@@ -822,7 +822,7 @@ if("serviceWorker" in navigator){
    $("trackMessage").textContent="Belum dapat kemas kini. Akan cuba lagi.";
   }
 
-  timer=setTimeout(()=>check(receipt,phone,mySession,true),15000);
+  timer=setTimeout(()=>check(receipt,mySession,true),15000);
  }
 
  openButton.onclick=()=>{
@@ -844,6 +844,6 @@ if("serviceWorker" in navigator){
   $("trackResult").innerHTML="";
   $("trackMessage").textContent="Sedang menyemak...";
   $("trackSubmit").disabled=true;
-  check($("trackNo").value.trim(),$("trackPhone").value.trim(),session,false);
+  check($("trackNo").value.trim(),session,false);
  };
 })();
