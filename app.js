@@ -223,7 +223,10 @@ function updateStoreStatusUI(){
  const button=document.getElementById("checkoutButton");
 
  if(button){
-  if(!storeStatusLoaded||!storeIsOpen){
+  if(window.__acikIzPreorderMode===true){
+   button.disabled=window.__acikIzPreorderAllowed!==true;
+   button.textContent=button.disabled?"Pra-Tempahan tidak tersedia":"Hantar Pra-Tempahan";
+  }else if(!storeStatusLoaded||!storeIsOpen){
    button.disabled=true;
    button.textContent="Pesanan ditutup buat sementara";
   }else{
