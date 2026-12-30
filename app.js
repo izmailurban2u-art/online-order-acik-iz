@@ -608,6 +608,7 @@ async function checkout(){
  const address=document.getElementById("deliveryAddress").value.trim();
  const note=document.getElementById("orderNote").value.trim();
  const promoCode=document.getElementById("promoCode")?.value.trim().toUpperCase()||"";
+ const focPromoCode=document.getElementById("focPromoCode")?.value.trim().toUpperCase()||"";
 
  if(orderType==="Delivery"&&!address){
   alert("Sila isi alamat penghantaran.");
@@ -651,7 +652,8 @@ async function checkout(){
    p_delivery_address:address,
    p_order_items:orderItems,
    p_notes:note,
-   p_promo_code:promoCode||null
+   p_discount_code:promoCode||null,
+   p_foc_code:focPromoCode||null
   });
 
   if(error) throw error;
@@ -669,9 +671,9 @@ No. Resit: #${data.order_no}
 Nama: ${customerName}
 Telefon: ${finalPhone}
 Jenis pesanan: ${orderType}${orderType==="Delivery"?"\nAlamat: "+address:""}
-${lines}
+${lines}${data.reward_item?"\n🎁 Item FOC: "+data.reward_item.name+(data.reward_item.choice?" ("+data.reward_item.choice+")":"")+" × "+data.reward_item.quantity+" - RM0.00":""}
 Jumlah asal: RM${Number(data.subtotal).toFixed(2)}
-${Number(data.discount)>0?"Kod promosi: "+promoCode+"\nDiskaun: -RM"+Number(data.discount).toFixed(2)+"\n":""}Jumlah perlu dibayar: RM${Number(data.total).toFixed(2)}${note?"\nNota: "+note:""}`;
+${Number(data.discount)>0?"Kod diskaun: "+(data.discount_code||promoCode)+"\nDiskaun: -RM"+Number(data.discount).toFixed(2)+"\n":""}${data.foc_code?"Kod FOC: "+data.foc_code+"\n":""}Jumlah perlu dibayar: RM${Number(data.total).toFixed(2)}${note?"\nNota: "+note:""}`;
 
   button.textContent="Pesanan disimpan!";
 
