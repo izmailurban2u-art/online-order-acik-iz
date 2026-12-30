@@ -1,43 +1,5 @@
-function renderCart(){
- const box=document.getElementById("cartItems");
-
- if(!cart.length){
-  box.textContent="Troli masih kosong.";
-  document.getElementById("total").textContent="Jumlah: RM0.00";
-  return;
- }
-
- box.innerHTML=cart.map((x,i)=>`
- <div class="cartrow">
- <span>${i+1}. ${esc(x.name)} ${x.choice?"- "+esc(x.choice):""}
- <br><small>${x.addons.map(a=>esc(a)+" (RM"+(addonPrices[a]||0).toFixed(2)+")").join(", ")}</small>
- <br>
- <span style="display:inline-flex;align-items:center;gap:10px;margin-top:8px;">
- <button type="button" onclick="changeCartQty(${i},-1)">−</button>
- <strong>${x.qty||1}</strong>
- <button type="button" onclick="changeCartQty(${i},1)">+</button>
- </span>
- </span>
- <span>RM${itemTotal(x).toFixed(2)}<button onclick="removeItem(${i})">×</button></span>
- </div>`).join("");
-
- document.getElementById("total").textContent=
-  "Jumlah sebelum diskaun: RM"+
-  cart.reduce((s,x)=>s+itemTotal(x),0).toFixed(2);
-}
-
-function changeCartQty(i,delta){
- if(!cart[i]) return;
-
- cart[i].qty=Math.max(1,(cart[i].qty||1)+delta);
-
- renderCart();
-}
-
-function removeItem(i){
- cart.splice(i,1);
- renderCart();
-}
+// Modul Acik Iz — checkout
+// Fungsi asal dipindahkan sepenuhnya; globals dikekalkan dalam app.js.
 
 function validateCustomerPhone(){
  const phoneInput=document.getElementById("customerPhone");
@@ -189,22 +151,3 @@ ${Number(data.discount)>0?"Kod diskaun: "+(data.discount_code||promoCode)+"\nDis
   button.textContent="Hantar pesanan melalui WhatsApp";
  }
 }
-
-renderCart();
-refreshMenuControls();
-refreshStoreStatus();
-
-setInterval(refreshMenuControls,15000);
-setInterval(refreshStoreStatus,30000);
-
-document.addEventListener("visibilitychange",()=>{
- if(!document.hidden){
-  refreshMenuControls();
-  refreshStoreStatus();
- }
-});
-
-if("serviceWorker" in navigator){
- navigator.serviceWorker.register("./sw.js");
-}
-
