@@ -115,6 +115,41 @@
     return /^(saya nak|nak buat|boleh buatkan|nak|ya|ye|yup|boleh|setuju|ok|okay|teruskan|buatkan|naklah|mahu)([.!\s,?]|$)/i.test(question.trim());
   }
 
+  let awaitingTrackingNumber = false;
+
+  async function replyWithOrderStatus(receipt) {
+    try {
+      const { data, error } = await db.rpc("track_order", { p_order_no: receipt });
+      if (error) throw error;
+      const order = data && data[0] ? data[0] : null;
+      if (!order) {
+        addBubble("Maaf Boss, nombor resit itu tak dijumpai. Semak 12 digit nombor resit dan cuba lagi.", "assistant");
+        return;
+      }
+      const status = String(order.status || "BARU").toUpperCase();
+      const labels = {
+        BARU: "Order baru diterima",
+        DITERIMA: "Order telah diterima oleh kedai",
+        PREPARING: "Order sedang dimasak",
+        READY: "Order sudah siap",
+        OTW: "Order sedang dalam perjalanan",
+        SELESAI: "Order telah selesai"
+      };
+      const type = String(order.order_type || "").toLowerCase().includes("delivery") ? "Delivery" : "Pickup";
+      addBubble(
+        "📦 Status pesanan Boss\\n" +
+        "No. Resit: #" + order.order_no + "\\n" +
+        "Jenis: " + type + "\\n" +
+        "Status: " + (labels[status] || status) + "\\n\\n" +
+        (status === "SELESAI" ? "Terima kasih Boss! ❤️" : "Untuk semak perkembangan terbaru, taip nombor resit ini semula."),
+        "assistant"
+      );
+    } catch (error) {
+      console.error("AcikBot tracking:", error);
+      addBubble("Maaf Boss, semakan status terganggu. Cuba lagi sebentar.", "assistant");
+    }
+  }
+
   let welcomeShown = false;
   async function showWelcome() {
     if (welcomeShown) return;
@@ -169,6 +204,35 @@
   async function askBot(question) {
     if (!question || send.disabled) return;
     addBubble(question, "user");
+
+    const receiptDigits = question.replace(/\\D/g, "");
+    const asksTracking = /semak.*status|status.*order|jejak.*order|track.*order/i.test(question);
+
+    if (awaitingTrackingNumber) {
+      if (receiptDigits.length !== 12) {
+        addBubble("Boss, masukkan nombor resit 12 digit sahaja ya. Contoh: 123456789012.", "assistant");
+        input.value = "";
+        return;
+      }
+      awaitingTrackingNumber = false;
+      input.value = "";
+      await replyWithOrderStatus(receiptDigits);
+      return;
+    }
+
+    if (asksTracking && receiptDigits.length !== 12) {
+      awaitingTrackingNumber = true;
+      addBubble("Boleh Boss. Masukkan nombor resit 12 digit sahaja untuk AcikBot semak status pesanan.", "assistant");
+      input.value = "";
+      return;
+    }
+
+    if (asksTracking && receiptDigits.length === 12) {
+      input.value = "";
+      await replyWithOrderStatus(receiptDigits);
+      return;
+    }
+
     if (isPositivePreorderReply(question)) {
       history.push({role:"user",content:question});
       addPreorderAction("Boleh Boss! AcikBot bawa Boss terus ke borang Pra-Tempahan. Boss pilih menu, tarikh dan slot pickup yang tersedia.");
