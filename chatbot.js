@@ -205,7 +205,7 @@
     if (!question || send.disabled) return;
     addBubble(question, "user");
 
-    const receiptDigits = question.replace(/\\D/g, "");
+    const receiptDigits = question.replace(/\D/g, "");
     const asksTracking = /semak.*status|status.*order|jejak.*order|track.*order/i.test(question);
 
     if (awaitingTrackingNumber) {
